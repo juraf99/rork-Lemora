@@ -8,6 +8,8 @@ nonisolated struct OnboardingAnswers: Codable, Hashable, Sendable {
     struct Dislike: Codable, Hashable, Sendable { var id: String; var name: String }
 
     var referral: String? = nil
+    /// Creator code pasted on the first step (lemoraapp.com/r/CODE). Only saved once the server accepts it.
+    var creatorCode: String? = nil
     var goal: String = "save_money"
     /// Every goal picked (multi-select); `goal` stays the first one. nil on older saves.
     var goals: [String]? = nil
@@ -98,6 +100,10 @@ final class OnboardingModel {
     var flyerSavingsChecked = false
     var remoteAnswers: OnboardingAnswers? = nil
     var locating = false
+    /// "Got a creator code?" field on the first step.
+    var codeText = ""
+    var codeCheck: CreatorCode.Check? = nil
+    var codeChecking = false
 
     @ObservationIgnored var pendingSignUpStore: SignUp?
     /// True when the flow only shows the paywall (profile already complete).
@@ -258,6 +264,20 @@ final class OnboardingModel {
     // MARK: Answers
 
     func setReferral(_ id: String) { a.referral = id; react() }
+
+    /// Checks the creator code, then saves it on the answers and on RevenueCat (`affiliate_code`).
+    func applyCreatorCode(_ raw: String? = nil) async {
+        if let raw { codeText = CreatorCode.normalize(raw) }
+        let code = CreatorCode.normalize(codeText)
+        codeText = code
+        guard CreatorCode.isWellFormed(code) else { codeCheck = .unknown; return }
+        codeChecking = true
+        let result = await CreatorCode.apply(code)
+        codeChecking = false
+        codeCheck = result
+        if result != .unknown { a.creatorCode = code }
+        if result == .valid { react() }
+    }
     /// Goals are multi-select; at least one always stays picked.
     func setGoal(_ id: String) {
         var picked = a.goals ?? [a.goal]

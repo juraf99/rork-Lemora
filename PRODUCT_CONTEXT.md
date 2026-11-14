@@ -78,3 +78,9 @@ These are identifiers, not secrets. Server API keys remain in their configured s
 Saved and Ask use the lowercase `lemora` wordmark as their page title, the same Figtree ExtraBold as Aubaines and Discover. The Saved screen still switches between Enregistrés and Plan de la semaine.
 
 The grocery list has a small Pantry button at the top. Profile’s Shopping section opens the same screen. Checking an item, or adding one by name, stores it at home: that ingredient leaves the grocery list and is skipped the next time a recipe or deal would add it. Unchecking puts it back on the list if it was already there. The list is stored on the device in `AppData.pantry` and is not synced to Supabase.
+
+## Creator codes
+
+Creators share `lemoraapp.com/r/CODE` (website `partner.html`), which copies their code. On the first onboarding question ("How did you hear about us?"), under the tiles, a "Got a creator code?" card takes the code by typing or with Apple's Paste button (no paste-permission prompt). It is optional and never blocks Continue. A pasted link is reduced to its code.
+
+`CreatorCode.swift` checks the code with the `aff-event` Edge Function (`code_applied` event, anonymous, returns `code_valid`). A valid code is saved on the device and on the answers (`creatorCode`), and set as the RevenueCat subscriber attribute `affiliate_code`; `SubscriptionService.logIn` sets it again after `Purchases.logIn`. `rc-webhook` reads that attribute to pay the creator 20% of net revenue for life (first code wins on the server; see the partner portal, partners.lemoraapp.com). If the check can't reach the server, the code is saved anyway and the server validates it when payments arrive. Unknown codes are not saved.

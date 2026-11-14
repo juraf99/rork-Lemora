@@ -418,6 +418,13 @@ struct OBHearStep: View {
     @Environment(OnboardingModel.self) private var m
 
     var body: some View {
+        VStack(spacing: 14) {
+            grid
+            OBCreatorCodeCard()
+        }
+    }
+
+    private var grid: some View {
         LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
             ForEach(OBCatalog.hear) { o in
                 let on = m.a.referral == o.id
@@ -446,6 +453,98 @@ struct OBHearStep: View {
             Text("👋").font(.system(size: 20)).frame(width: 40, height: 40).background(OB.sunSoft, in: .rect(cornerRadius: 12))
         } else {
             Text("…").font(OB.font(18, 800)).foregroundStyle(OB.ink).frame(width: 40, height: 40).background(OB.pill, in: .rect(cornerRadius: 12))
+        }
+    }
+}
+
+/// "Got a creator code?": a creator's link (lemoraapp.com/r/CODE) copies their code, and this pastes it.
+/// PasteButton reads the clipboard without the "Allow Paste" prompt.
+struct OBCreatorCodeCard: View {
+    @Environment(OnboardingModel.self) private var m
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        @Bindable var m = m
+        let applied = m.codeCheck == .valid || m.codeCheck == .offline
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 12) {
+                Image("lemon_mascot_waving").resizable().scaledToFit().frame(width: 44, height: 44)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Got a creator code?").font(OB.font(16, 800)).foregroundStyle(OB.ink)
+                    Text("Paste it so they get the thanks.").font(OB.font(13, 600)).foregroundStyle(OB.sub)
+                }
+                Spacer(minLength: 0)
+            }
+
+            HStack(spacing: 8) {
+                TextField("CODE", text: $m.codeText)
+                    .font(OB.font(17, 800)).foregroundStyle(OB.ink)
+                    .textInputAutocapitalization(.characters)
+                    .autocorrectionDisabled()
+                    .submitLabel(.done)
+                    .focused($focused)
+                    .onSubmit { Task { await m.applyCreatorCode() } }
+                    .onChange(of: m.codeText) { _, new in
+                        if CreatorCode.normalize(new) != m.a.creatorCode { m.codeCheck = nil }
+                    }
+                    .padding(.horizontal, 14).frame(height: 46)
+                    .background(OB.cream, in: .rect(cornerRadius: 14))
+                    .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(applied ? OB.green : OB.inputBorder, lineWidth: applied ? 2 : 1))
+                    .accessibilityLabel(Text("Creator code"))
+
+                if m.codeChecking {
+                    ProgressView().frame(width: 46, height: 46)
+                } else if !m.codeText.isEmpty && m.codeCheck == nil {
+                    Button {
+                        focused = false
+                        Task { await m.applyCreatorCode() }
+                    } label: {
+                        Text("Apply").font(OB.font(15, 800)).foregroundStyle(.white)
+                            .padding(.horizontal, 16).frame(height: 46)
+                            .background(OB.ink, in: .rect(cornerRadius: 14))
+                    }
+                    .buttonStyle(.plain)
+                } else if !applied {
+                    PasteButton(payloadType: String.self) { strings in
+                        guard let first = strings.first else { return }
+                        Task { @MainActor in
+                            focused = false
+                            await m.applyCreatorCode(first)
+                        }
+                    }
+                    .labelStyle(.titleOnly)
+                    .buttonBorderShape(.roundedRectangle(radius: 14))
+                    .tint(OB.ink)
+                }
+            }
+
+            if let check = m.codeCheck {
+                Label {
+                    Text(status(check)).font(OB.font(13, 700))
+                } icon: {
+                    Image(systemName: check == .unknown ? "exclamationmark.circle.fill" : "checkmark.circle.fill")
+                }
+                .foregroundStyle(check == .unknown ? OB.redText : OB.mintText)
+                .transition(.opacity)
+            }
+        }
+        .padding(16)
+        .obCard(applied)
+        .animation(.easeInOut(duration: 0.2), value: m.codeCheck)
+        .onAppear {
+            if m.codeText.isEmpty, let saved = m.a.creatorCode {
+                m.codeText = saved
+                m.codeCheck = .valid
+            }
+        }
+    }
+
+    private func status(_ check: CreatorCode.Check) -> LocalizedStringKey {
+        switch check {
+        case .valid: return "Code applied. Thanks for supporting them!"
+        case .offline: return "Code saved. We’ll check it when you’re online."
+        case .unknown: return "We don’t know this code. Check the spelling."
         }
     }
 }
