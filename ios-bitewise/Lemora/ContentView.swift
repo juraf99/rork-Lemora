@@ -43,11 +43,17 @@ struct ContentView: View {
         }
         .animation(.easeInOut(duration: 0.35), value: route)
         .task {
+            let shownAt = ContinuousClock.now
             await store.bootstrap()
-            // Launch screen stays until the first Discover photos are decoded (max 4 s), so swiping starts smooth.
-            let firstPhotos = store.discoverQueue.prefix(10).compactMap { URL(string: $0.recipe.imageName) }.filter { $0.scheme == "https" }
-            await RemoteImagePipeline.shared.preload(firstPhotos, timeout: .seconds(4))
-            try? await Task.sleep(for: .milliseconds(300))
+            // A member landing on Discover gets a short head start on its first photos (1.5 s at most), so swiping
+            // starts smooth. The photos keep loading after that. Onboarding and the paywall never wait for photos.
+            if route == .app {
+                let firstPhotos = store.discoverQueue.prefix(6).compactMap { URL(string: $0.recipe.imageName) }.filter { $0.scheme == "https" }
+                await RemoteImagePipeline.shared.preload(firstPhotos, timeout: .milliseconds(1500))
+            }
+            // At least 0.8 s on screen, so the logo never just flashes.
+            let elapsed = ContinuousClock.now - shownAt
+            if elapsed < .milliseconds(800) { try? await Task.sleep(for: .milliseconds(800) - elapsed) }
             withAnimation(.easeOut(duration: 0.4)) { showSplash = false }
         }
         .onChange(of: store.subscription.hasActiveSubscription) { _, _ in

@@ -88,22 +88,35 @@ final class AppStore {
             }
             UserDefaults.standard.set(true, forKey: "lemora.productionSignIn")
         }
-        if let userId = data.account?.userId, !userId.isEmpty {
-            await subscription.logIn(userId: userId)
-        }
         syncCurrency()
         config = await configProvider.fetch()
-        await subscription.start()
-        await loadRecipeCatalogue()
-        // Deals load in the background. The launch screen waits at most 3 s for them, never for a new area (~40 s).
-        let dealsTask = Task { await loadLiveDeals(); await loadCurrentPrices() }
+        // The launch screen no longer waits for the network. Every download starts now, side by side, and the
+        // screens fill in as each one lands: RevenueCat (sign-in, then prices and the offer), the recipe
+        // catalogue (already on the phone from the last launch), this week's deals and store prices.
+        let userId = data.account?.userId
+        Task {
+            if let userId, !userId.isEmpty { await subscription.logIn(userId: userId) }
+            await subscription.start()
+        }
+        Task { await loadRecipeCatalogue() }
+        Task { await loadLiveDeals(); await loadCurrentPrices() }
+        // Only a signed-in member needs an answer before the first screen (app or paywall). It comes from
+        // RevenueCat's cache and Apple's receipt on the phone, and the launch screen waits for it 2 s at most.
+        if data.onboardingComplete && isSignedIn {
+            await waitAtMost(.seconds(2)) { await self.subscription.refreshEntitlements() }
+        }
+        analytics.track("app_opened", [:])
+    }
+
+    /// Returns when `work` finishes or after `limit`, whichever comes first. The work itself keeps going.
+    private func waitAtMost(_ limit: Duration, _ work: @escaping @MainActor () async -> Void) async {
+        let job = Task { await work() }
         await withTaskGroup(of: Void.self) { group in
-            group.addTask { await dealsTask.value }
-            group.addTask { try? await Task.sleep(for: .seconds(3)) }
+            group.addTask { await job.value }
+            group.addTask { try? await Task.sleep(for: limit) }
             _ = await group.next()
             group.cancelAll()
         }
-        analytics.track("app_opened", [:])
     }
 
     func loadRecipeCatalogue(force: Bool = false) async {

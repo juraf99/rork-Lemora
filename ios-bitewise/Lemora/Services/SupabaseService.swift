@@ -53,12 +53,18 @@ final class SupabaseService {
             .rpc("get_lemora_recipe_catalog")
             .execute()
             .data
+        let result = try await Task.detached(priority: .utility) { try Self.decodeAndCacheCatalogue(data) }.value
+        logger.info("Loaded \(result.recipes.count) recipes from the permanent catalogue (changed: \(result.changed))")
+        return result
+    }
+
+    /// Off the main thread: 1.4 MB of JSON. Writes the cache only when the catalogue really changed.
+    nonisolated private static func decodeAndCacheCatalogue(_ data: Data) throws -> (recipes: [Recipe], changed: Bool) {
         let rows = try JSONDecoder().decode([RemoteRecipeEnvelope].self, from: data)
         let recipes = rows.compactMap(\.recipe)
-        let cacheURL = Self.recipeCatalogueCacheURL
+        let cacheURL = recipeCatalogueCacheURL
         let changed = (try? Data(contentsOf: cacheURL)) != data
         if changed && !recipes.isEmpty { try? data.write(to: cacheURL, options: .atomic) }
-        logger.info("Loaded \(recipes.count) recipes from the permanent catalogue (changed: \(changed))")
         return (recipes, changed)
     }
 
