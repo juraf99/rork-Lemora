@@ -130,6 +130,8 @@ final class SubscriptionService {
             }
             // Set after logIn so the attribute lands on this Clerk user, not whoever was current before.
             setPostHogUserId(id)
+            // Same for the creator code pasted during onboarding, so the creator is paid for this account.
+            CreatorCode.tagRevenueCat()
             Analytics.identify(userId: id)
         } catch {
             logger.error("RevenueCat logIn failed")
