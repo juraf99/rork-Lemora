@@ -1,7 +1,7 @@
 name: Lemora fix
 
-# One-shot: bumps the app version to 1.1.0 (1.0.0 is live on the App Store, so its build train is closed),
-# COMPILES it on a Mac, and only then pushes to main and starts a TestFlight build.
+# One-shot: faster launch (the launch screen no longer waits for the network; downloads run side by side in
+# the background), COMPILES it on a Mac, and only then pushes to main and starts a TestFlight build.
 on:
   push:
     branches: [main]
@@ -29,10 +29,10 @@ jobs:
           sudo xcode-select -s "$XC"
           xcodebuild -version
 
-      - name: Version 1.1.0
+      - name: Faster launch
         run: |
           set -e
-          echo 'H4sIAAAAAAAC/31TTW/bMAy961cQzsUGEiW5DR4yoOuyoVuXDPHQHQfFpmMNtiSIcpygyH8fnY+1QLL6YIgUyffIRw3gCT1pa2Aqp3IiX5kTOQFNUOstAjtChXDnHGTBehwC2RcL7q0xmAfIa0tYgA4E61bXBQSvtEnFAHCLfg8GO2hdbVXBRywIFFR6U6GH+88fW1PUmFXWhzOHLHhtNhB/v1t9m/98WHz5/TRfZQ/LRSKFbhwHAu1JiB+r5VeYQaQtjdY6YKcJx4/YWK/kLrcFOm//jPsfc5RuveuPkVg+fhrCYv6rT72CYOdxAu+j4f9up/2tEJ0OFViHJr5FYJyh3+ocaZy1Dn2n6vrskdTpMnB5NMyRG51FbShH76IkFcCfU0QAA2h4gtC0FEDVHlWxh0qxIr0c/0pCbptGh9dk+qHcqA2KoDwBEHdRyr5knAjDBsnctibEPJhE6BLYN4PJOXhPEnc6xGWUpui99Wn6zIEHMDZAyXksu4HnHvYQHdPfGlsfy+pz0k2QF4xLz5cF5dJ0pOrR1SrH+KJictV71EVvD6CUnWe1YkqE403re7umfHoHow8n+GOP5nDe7tyaUm9arwJvK0WJ+AvuwQYpTgMAAA==' | base64 -d | gunzip > "$RUNNER_TEMP/edits.py"
+          echo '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' | base64 -d | gunzip > "$RUNNER_TEMP/edits.py"
           python3 "$RUNNER_TEMP/edits.py"
 
       - name: Integration check
@@ -73,10 +73,15 @@ jobs:
           git add -A
           git status --short | head -40 | tee -a "$GITHUB_STEP_SUMMARY"
           git commit -F - <<'MSG' 2>&1 | tail -4 | tee -a "$GITHUB_STEP_SUMMARY"
-          Version 1.1.0
+          Faster launch: the launch screen no longer waits for the network
 
-          Version 1.0.0 is live on the App Store, so App Store Connect closed its build train
-          and refused the upload of TestFlight run 80. This build carries creator codes and Superwall.
+          It used to wait for seven steps in a row (RevenueCat sign-in and purchase sync, prices, trial
+          eligibility, a re-download of the 1.4 MB recipe catalogue, up to 3 s of deals, up to 4 s of photos).
+          - Only a signed-in member waits, for the subscription answer from RevenueCat's cache and Apple's
+            receipt on the phone, 2 s at most. New and signed-out people go straight to onboarding.
+          - RevenueCat, the catalogue, deals and store prices load side by side in the background.
+          - First Discover photos: 1.5 s head start at most, members only. The logo stays at least 0.8 s.
+          - The catalogue JSON is decoded and cached off the main thread.
 
           Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
           Claude-Session: https://claude.ai/code/session_01CypvgKAfiA5Y6HQUTqZoSF
