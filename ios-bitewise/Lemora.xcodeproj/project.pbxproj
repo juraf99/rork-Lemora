@@ -11,6 +11,7 @@
 		XXB9508B171746A581F028XX /* ClerkKit in Frameworks */ = {isa = PBXBuildFile; productRef = XX694FD0783DAD8A35242CXX /* ClerkKit */; };
 		5B5B5B5B5B5B5B5B5B5B5B04 /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = 5B5B5B5B5B5B5B5B5B5B5B05 /* RevenueCat */; };
 		A7E4C1D29B0F4E6A8C3D5F13 /* PostHog in Frameworks */ = {isa = PBXBuildFile; productRef = A7E4C1D29B0F4E6A8C3D5F12 /* PostHog */; };
+		SW11111111111111111111A1 /* SuperwallKit in Frameworks */ = {isa = PBXBuildFile; productRef = SW11111111111111111111A2 /* SuperwallKit */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -63,6 +64,7 @@
 				XXB9508B171746A581F028XX /* ClerkKit in Frameworks */,
 				5B5B5B5B5B5B5B5B5B5B5B04 /* RevenueCat in Frameworks */,
 				A7E4C1D29B0F4E6A8C3D5F13 /* PostHog in Frameworks */,
+				SW11111111111111111111A1 /* SuperwallKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -127,6 +129,7 @@
 				XX694FD0783DAD8A35242CXX /* ClerkKit */,
 				5B5B5B5B5B5B5B5B5B5B5B05 /* RevenueCat */,
 				A7E4C1D29B0F4E6A8C3D5F12 /* PostHog */,
+				SW11111111111111111111A2 /* SuperwallKit */,
 			);
 			productName = Lemora;
 			productReference = 105FC57A2E9EAD3100EA8BCF /* Lemora.app */;
@@ -226,6 +229,7 @@
 				XX3DB027AECFDAD03266F3XX /* XCRemoteSwiftPackageReference "clerk-ios" */,
 				5B5B5B5B5B5B5B5B5B5B5B06 /* XCRemoteSwiftPackageReference "purchases-ios" */,
 				A7E4C1D29B0F4E6A8C3D5F11 /* XCRemoteSwiftPackageReference "posthog-ios" */,
+				SW11111111111111111111A3 /* XCRemoteSwiftPackageReference "Superwall-iOS" */,
 			);
 		};
 /* End PBXProject section */
@@ -645,6 +649,14 @@
 				version = 3.92.7;
 			};
 		};
+		SW11111111111111111111A3 /* XCRemoteSwiftPackageReference "Superwall-iOS" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/superwall/Superwall-iOS.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 4.19.1;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -667,6 +679,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A7E4C1D29B0F4E6A8C3D5F11 /* XCRemoteSwiftPackageReference "posthog-ios" */;
 			productName = PostHog;
+		};
+		SW11111111111111111111A2 /* SuperwallKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = SW11111111111111111111A3 /* XCRemoteSwiftPackageReference "Superwall-iOS" */;
+			productName = SuperwallKit;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

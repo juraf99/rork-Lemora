@@ -220,7 +220,9 @@ struct DiscoverView: View {
                 .font(.bw(.title2)).foregroundStyle(BW.ink).multilineTextAlignment(.center)
             Text("Next free swipes: tomorrow")
                 .font(.bw(.subheadline, weight: .medium)).foregroundStyle(BW.inkSecondary)
-            Button("Unlock Unlimited Swipes") { showPaywall = true }
+            Button("Unlock Unlimited Swipes") {
+                SuperwallService.register(.unlimitedSwipes) { showPaywall = true }
+            }
                 .buttonStyle(BWPrimaryButtonStyle())
                 .padding(.top, 8)
             Spacer()

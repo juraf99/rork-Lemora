@@ -147,7 +147,9 @@ struct SavedView: View {
                     searchField
                     groceryBanner
                     if !store.has(.permanentSaves) && !store.activeSaved.isEmpty {
-                        Button { showPaywall = true } label: {
+                        Button {
+                            SuperwallService.register(.savedLocked) { showPaywall = true }
+                        } label: {
                             HStack(spacing: 10) {
                                 Image(systemName: "clock")
                                 Text("Free saves last \(store.config.temporarySaveHours / 24) days. Save forever with Premium.")

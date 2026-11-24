@@ -2,6 +2,22 @@
   "sourceLanguage": "en",
   "version": "1.0",
   "strings": {
+    "Creator code %@ applied": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Código de creador %@ aplicado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code créateur %@ appliqué"
+          }
+        }
+      }
+    },
     " + ($0.name.split(separator: ": {
       "extractionState": "manual",
       "localizations": {

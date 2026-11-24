@@ -99,6 +99,7 @@ final class SubscriptionService {
     }
 
     func start() async {
+        SuperwallService.attach(self)
         if updatesTask == nil {
             updatesTask = Task { [weak self] in
                 for await info in Purchases.shared.customerInfoStream {
@@ -133,6 +134,7 @@ final class SubscriptionService {
             // Same for the creator code pasted during onboarding, so the creator is paid for this account.
             CreatorCode.tagRevenueCat()
             Analytics.identify(userId: id)
+            SuperwallService.identify(userId: id)
         } catch {
             logger.error("RevenueCat logIn failed")
             if await storeKitHasActiveSubscription() {
@@ -143,6 +145,7 @@ final class SubscriptionService {
 
     func logOut() async {
         unlockedByRecentPurchase = false
+        SuperwallService.reset()
         do {
             _ = try await Purchases.shared.logOut()
             // logOut succeeded, so this clears the new anonymous user. A failed logOut leaves the
@@ -398,6 +401,34 @@ final class SubscriptionService {
         } catch {
             Analytics.capture("purchase_failed", props.merging(["reason": "store_error"]) { _, new in new })
             throw error
+        }
+    }
+
+    /// A purchase made on a Superwall paywall (RevenueCat already charged it). Unlocks the app right away, like
+    /// `purchase(plan:paywallVariant:)`, and sends the same `trial_started` or `subscription_started` event.
+    func recordSuperwallPurchase(_ info: CustomerInfo, productId: String, wasActive: Bool) async {
+        apply(info)
+        if !hasActiveSubscription, let synced = try? await Purchases.shared.syncPurchases() {
+            apply(synced)
+        }
+        if await storeKitHasActiveSubscription() {
+            hasActiveSubscription = true
+        }
+        guard hasActiveSubscription else {
+            logger.error("A Superwall purchase did not unlock lemora_pro")
+            return
+        }
+        unlockedByRecentPurchase = true
+        guard !wasActive else { return }
+        let plan: Plan = productId.localizedCaseInsensitiveContains("month") ? .monthly : .annual
+        var outcome = analyticsProperties(plan: plan.rawValue, paywallVariant: "superwall", includeSandbox: true)
+        outcome["product_id"] = productId
+        outcome["is_trial"] = isInTrial ? "true" : "false"
+        if isInTrial {
+            if let days = introductoryTrialDays(for: .annual) { outcome["days"] = "\(days)" }
+            Analytics.capture("trial_started", outcome)
+        } else {
+            Analytics.capture("subscription_started", outcome)
         }
     }
 

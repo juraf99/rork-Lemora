@@ -12,12 +12,17 @@ struct LemoraApp: App {
         LemoraFont.registerAll()
         Analytics.start()
         Clerk.configure(publishableKey: "pk_live_Y2xlcmsubGVtb3JhYXBwLmNvbSQ")
+        // Superwall draws the paywalls and hands every purchase to RevenueCat,
+        // so it is configured first, with RevenueCat as its purchase controller.
+        SuperwallService.configure()
         // RevenueCat handles purchases, restores and the `lemora_pro` entitlement.
         Purchases.configure(
             with: Configuration.Builder(withAPIKey: "appl_YFWfbULaxOsXSygRqTzkYwezqIk")
                 .with(storeKitVersion: .storeKit2)
                 .build()
         )
+        // Needs RevenueCat configured: mirrors its entitlements into Superwall.
+        SuperwallService.startSyncing()
     }
 
     var body: some Scene {

@@ -507,7 +507,9 @@ struct RecipeDetailView: View {
     private var actionBar: some View {
         VStack(spacing: 10) {
             if let entry = store.savedEntry(recipe), let expiry = entry.expiresAt {
-                Button { showPaywall = true } label: {
+                Button {
+                    SuperwallService.register(.recipeLocked) { showPaywall = true }
+                } label: {
                     Text("Saved for \(expiry, format: .relative(presentation: .named)) · Save forever with Premium")
                         .font(.bw(.caption, weight: .semibold)).foregroundStyle(BW.inkSecondary)
                 }

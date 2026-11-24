@@ -716,6 +716,8 @@ struct OBPaywallScreen: View {
     private var signedIn: Bool { store.data.account?.userId != nil }
     /// Payment already went through on this phone. The next step is Sign in with Apple, not another charge.
     private var paidWaitingForAccount: Bool { store.isPremium && !signedIn }
+    /// Creator code from the first onboarding step (lemoraapp.com/r/CODE). The creator is credited on this purchase.
+    private var creatorCode: String? { m.a.creatorCode ?? CreatorCode.saved }
 
     /// Copy from "Lemora Paywall 2.0". Prices are the App Store prices in the buyer's own currency.
     private var timeline: [(String, String, String)] {
@@ -775,6 +777,14 @@ struct OBPaywallScreen: View {
                 OBText("Unlock Your Full Plan Today", 29, 800, tracking: -0.03).padding(.top, 10).obIn(delay: 0.18, duration: 0.4)
                 OBText(paywallSub, 13.5, 400, color: OB.muted)
                     .padding(.top, 6).obIn(delay: 0.24, duration: 0.4)
+                if let creatorCode {
+                    Text(verbatim: "🎟️ " + String(localized: "Creator code \(creatorCode) applied"))
+                        .font(OB.font(12, 700)).foregroundStyle(OB.green)
+                        .padding(.horizontal, 10).padding(.vertical, 6)
+                        .background(OB.green.opacity(0.12), in: .capsule)
+                        .padding(.top, 8)
+                        .obIn(delay: 0.27, duration: 0.4)
+                }
                 VStack(alignment: .leading, spacing: 0) {
                     ForEach(Array(timeline.enumerated()), id: \.offset) { i, r in
                         HStack(alignment: .top, spacing: 12) {
@@ -880,6 +890,9 @@ struct OBPaywallScreen: View {
                 continueAfterPayment()
                 return
             }
+            // Superwall draws this hard paywall when a campaign is live for `onboarding_paywall`, with the creator
+            // code attached. This screen stays underneath: closing Superwall's paywall lands back here, never past it.
+            SuperwallService.register(.onboardingPaywall, params: ["context": paywallVariant]) {}
             if !sub.pricesLoaded { await sub.loadProducts() }
             guard !didTrackView else { return }
             didTrackView = true
