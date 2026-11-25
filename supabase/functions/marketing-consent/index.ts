@@ -1,6 +1,9 @@
 // Records a marketing opt-in or opt-out in Resend for the signed-in Clerk user.
 // The app sends the address only after the person uses the profile toggle.
 // Auth: Clerk session token. The Resend key is RESEND_API_KEY. Optional RESEND_SEGMENT_ID adds or removes the contact.
+// Security (Nov 25 2026): the address must be the signed-in person's own. Clerk puts it in the session token as the
+// `email` claim (Clerk > Sessions > Customize session token: {"email": "{{user.primary_email_address}}"}), so nobody
+// can subscribe or unsubscribe someone else's address.
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@5.9.6";
 
 const ISSUER = "https://clerk.lemoraapp.com";
@@ -20,9 +23,11 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
 
   const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
+  let tokenEmail = "";
   try {
     const { payload } = await jwtVerify(token, JWKS, { issuer: ISSUER });
     if (typeof payload.sub !== "string" || !payload.sub) throw new Error("no sub");
+    tokenEmail = typeof payload.email === "string" ? payload.email.trim().toLowerCase() : "";
   } catch {
     return json({ error: "unauthorized" }, 401);
   }
@@ -36,7 +41,11 @@ Deno.serve(async (req) => {
   } catch {
     return json({ error: "bad_json" }, 400);
   }
-  const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  const requested = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+  // The address always comes from the verified session. A different address in the body is refused.
+  if (!tokenEmail) return json({ error: "email_claim_missing" }, 403);
+  if (requested && requested !== tokenEmail) return json({ error: "email_mismatch" }, 403);
+  const email = tokenEmail;
   if (!emailOk(email)) return json({ error: "bad_email" }, 400);
   const consent = body.consent === true || body.consent === "true";
   const firstName = typeof body.first_name === "string" ? body.first_name.trim().slice(0, 80) : "";
