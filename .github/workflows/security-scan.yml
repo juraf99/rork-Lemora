@@ -1,6 +1,6 @@
 name: Security scan
 
-# Scans the WHOLE git history for leaked secrets (gitleaks, values redacted) and every dependency
+# Scans the WHOLE git history for leaked secrets (gitleaks; secret values are masked in the summary) and every dependency
 # (Swift packages, npm) for known vulnerabilities (osv-scanner). Results go to the run's summary page.
 # Runs when this file changes, every Monday, or manually (Actions > Security scan > Run workflow).
 # Read-only: it never changes the repository.
@@ -38,22 +38,40 @@ jobs:
       - name: Secrets in the whole git history
         run: |
           set +e
-          gitleaks git --redact=85 --no-banner --log-level error --report-format json --report-path "$RUNNER_TEMP/leaks.json" .
+          gitleaks git --no-banner --log-level error --report-format json --report-path "$RUNNER_TEMP/leaks.json" .
           python3 - "$RUNNER_TEMP/leaks.json" >> "$GITHUB_STEP_SUMMARY" <<'PY'
-          import json, os, subprocess, sys
+          import json, os, re, subprocess, sys
           leaks = json.load(open(sys.argv[1])) if os.path.exists(sys.argv[1]) and os.path.getsize(sys.argv[1]) else []
-          # Keys that are public by design (they ship inside the app or the web page).
-          public = ("appl_", "pk_live_", "pk_test_", "pk_e6x03", "sb_publishable_")
           head = set(subprocess.run(["git", "ls-files"], capture_output=True, text=True).stdout.split())
+          def verdict(rule, secret, line):
+              s = secret.strip()
+              if re.fullmatch(r"[0-9a-f]{64}", s): return "OK: SHA-256 hash, not a secret"
+              if re.match(r"(appl_|pk_live_|pk_test_|pk_[A-Za-z0-9]{10,}$|phc_|sb_publishable_|goog_|strp_pk)", s): return "OK: public key by design"
+              if s.startswith("eyJ"):
+                  try:
+                      import base64
+                      body = s.split(".")[1]; body += "=" * (-len(body) % 4)
+                      claims = json.loads(base64.urlsafe_b64decode(body))
+                      if claims.get("role") == "anon": return "OK: Supabase anon key (public)"
+                      return f"CHECK: JWT role={claims.get('role')}"
+                  except Exception: return "CHECK: JWT"
+              if rule == "private-key":
+                  if len(s) < 120 or "echo" in line or "printf" in line: return "OK: PEM header in a script, no key body"
+                  return "CHECK: private key body"
+              return "CHECK"
           rows = []
           for l in leaks:
-              match = l.get("Match", "") + " " + l.get("Secret", "")
-              kind = "public key (OK)" if any(p in match for p in public) or '"role":"anon"' in match else "CHECK"
-              rows.append((kind, l.get("RuleID"), l.get("File"), l.get("StartLine"), l.get("Commit", "")[:8], l.get("Date", "")[:10], "yes" if l.get("File") in head else "no"))
-          rows.sort(key=lambda r: (r[0] != "CHECK", r[2]))
-          print(f"## Secrets in git history: {len(rows)} finding(s), {sum(r[0] == 'CHECK' for r in rows)} to check\n")
+              secret = l.get("Secret", "") or ""
+              raw = subprocess.run(["git", "show", f"{l.get('Commit')}:{l.get('File')}"], capture_output=True, text=True, errors="replace").stdout.splitlines()
+              n = int(l.get("StartLine") or 0)
+              line = raw[n - 1] if 0 < n <= len(raw) else ""
+              v = verdict(l.get("RuleID"), secret, line)
+              shown = line.replace(secret, (secret[:6] + "…[" + str(len(secret)) + " chars]") if secret else "").strip()[:110] if secret else ""
+              rows.append((v, l.get("RuleID"), l.get("File"), n, l.get("Commit", "")[:8], l.get("Date", "")[:10], "yes" if l.get("File") in head else "no", shown.replace("|", "\\|")))
+          rows.sort(key=lambda r: (not r[0].startswith("CHECK"), r[2]))
+          print(f"## Secrets in git history: {len(rows)} finding(s), {sum(r[0].startswith('CHECK') for r in rows)} to check\n")
           if rows:
-              print("| Verdict | Rule | File | Line | Commit | Date | File still exists |\n|---|---|---|---|---|---|---|")
+              print("| Verdict | Rule | File | Line | Commit | Date | File still exists | Line (secret masked) |\n|---|---|---|---|---|---|---|---|")
               for r in rows:
                   print("| " + " | ".join(str(x) for x in r) + " |")
           print()
