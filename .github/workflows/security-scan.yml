@@ -1,0 +1,80 @@
+name: Security scan
+
+# Scans the WHOLE git history for leaked secrets (gitleaks, values redacted) and every dependency
+# (Swift packages, npm) for known vulnerabilities (osv-scanner). Results go to the run's summary page.
+# Runs when this file changes, every Monday, or manually (Actions > Security scan > Run workflow).
+# Read-only: it never changes the repository.
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/security-scan.yml']
+  schedule:
+    - cron: '17 9 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download gitleaks and osv-scanner (latest releases)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/bin"
+          gh release download -R gitleaks/gitleaks -p '*_linux_x64.tar.gz' -O "$RUNNER_TEMP/gitleaks.tgz"
+          tar -xzf "$RUNNER_TEMP/gitleaks.tgz" -C "$RUNNER_TEMP/bin" gitleaks
+          gh release download -R google/osv-scanner -p 'osv-scanner_linux_amd64' -O "$RUNNER_TEMP/bin/osv-scanner"
+          chmod +x "$RUNNER_TEMP/bin/"*
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Secrets in the whole git history
+        run: |
+          set +e
+          gitleaks git --redact=85 --no-banner --log-level error --report-format json --report-path "$RUNNER_TEMP/leaks.json" .
+          python3 - "$RUNNER_TEMP/leaks.json" >> "$GITHUB_STEP_SUMMARY" <<'PY'
+          import json, os, subprocess, sys
+          leaks = json.load(open(sys.argv[1])) if os.path.exists(sys.argv[1]) and os.path.getsize(sys.argv[1]) else []
+          # Keys that are public by design (they ship inside the app or the web page).
+          public = ("appl_", "pk_live_", "pk_test_", "pk_e6x03", "sb_publishable_")
+          head = set(subprocess.run(["git", "ls-files"], capture_output=True, text=True).stdout.split())
+          rows = []
+          for l in leaks:
+              match = l.get("Match", "") + " " + l.get("Secret", "")
+              kind = "public key (OK)" if any(p in match for p in public) or '"role":"anon"' in match else "CHECK"
+              rows.append((kind, l.get("RuleID"), l.get("File"), l.get("StartLine"), l.get("Commit", "")[:8], l.get("Date", "")[:10], "yes" if l.get("File") in head else "no"))
+          rows.sort(key=lambda r: (r[0] != "CHECK", r[2]))
+          print(f"## Secrets in git history: {len(rows)} finding(s), {sum(r[0] == 'CHECK' for r in rows)} to check\n")
+          if rows:
+              print("| Verdict | Rule | File | Line | Commit | Date | File still exists |\n|---|---|---|---|---|---|---|")
+              for r in rows:
+                  print("| " + " | ".join(str(x) for x in r) + " |")
+          print()
+          PY
+          {
+            echo "## Sensitive file names ever committed"
+            git log --all --diff-filter=A --name-only --format= | sort -u \
+              | grep -Ei '(^|/)\.env($|\.)|\.p8$|\.p12$|\.pem$|\.key$|\.mobileprovision$|credentials|service[-_]account|id_rsa' \
+              | grep -viE '\.example$|\.sample$' | sed 's/^/- /' || echo "- none"
+            echo
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Known vulnerabilities in dependencies
+        run: |
+          set +e
+          {
+            echo "## Dependencies (osv-scanner)"
+            echo
+            osv-scanner scan source -r --format markdown . 2>/dev/null
+            code=$?
+            [ $code -eq 0 ] && echo "No known vulnerabilities."
+            [ $code -gt 1 ] && echo "osv-scanner could not scan (exit $code)."
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 0
