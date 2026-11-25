@@ -1,10 +1,18 @@
 // Saves / reads Lemora onboarding answers for the signed-in Clerk user.
 // Auth: the Clerk session token (Authorization: Bearer ...) is verified against Clerk's JWKS.
-import { createRemoteJWKSet, jwtVerify } from "npm:jose@5.9.6";
+// Production Clerk instance only (clerk.lemoraapp.com). The development instance is no longer accepted:
+// anyone can create an account there, so it must not be able to write onboarding rows.
+import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "npm:jose@5.9.6";
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
-const ISSUER = "https://promoted-ferret-5695.clerk.accounts.dev";
+const ISSUER = "https://clerk.lemoraapp.com";
 const JWKS = createRemoteJWKSet(new URL(`${ISSUER}/.well-known/jwks.json`));
+
+async function verifyClerk(token: string): Promise<JWTPayload> {
+  const { payload } = await jwtVerify(token, JWKS, { issuer: ISSUER });
+  return payload;
+}
+
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type",
@@ -22,7 +30,7 @@ Deno.serve(async (req) => {
   const token = (req.headers.get("Authorization") ?? "").replace(/^Bearer\s+/i, "");
   let userId: string;
   try {
-    const { payload } = await jwtVerify(token, JWKS, { issuer: ISSUER });
+    const payload = await verifyClerk(token);
     if (typeof payload.sub !== "string" || !payload.sub) throw new Error("no sub");
     userId = payload.sub;
   } catch {
@@ -47,6 +55,7 @@ Deno.serve(async (req) => {
   } catch {
     return json({ error: "bad_json" }, 400);
   }
+  if (JSON.stringify(body).length > 64_000) return json({ error: "too_large" }, 413);
   const a = (body.answers ?? {}) as Record<string, unknown>;
   const completed = a.completed === true;
   const row: Record<string, unknown> = {
