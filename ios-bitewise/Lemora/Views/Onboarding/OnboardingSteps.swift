@@ -6,49 +6,27 @@ struct OBLandingScreen: View {
     @Environment(OnboardingModel.self) private var m
     @Environment(AppStore.self) private var store
 
-    /// A live flyer deal that is already used by a recipe. Nothing here is invented.
-    private var spotlight: (deal: Deal, recipe: Recipe, savings: Double)? {
-        let now = Date()
-        let ranked = store.deals.filter { !$0.isSampleData && $0.isActive(at: now) }
-            .sorted { ($0.discountPercent ?? 0) > ($1.discountPercent ?? 0) }
-        for deal in ranked.prefix(60) {
-            guard let meal = store.recipesUsing(ingredientId: deal.ingredientId).max(by: { $0.price.savings < $1.price.savings }) else { continue }
-            return (deal, meal.recipe, meal.price.savings)
-        }
-        return nil
-    }
-
     var body: some View {
         VStack(spacing: 0) {
             LemoraWordmark(size: 26, color: OB.ink)
                 .frame(maxWidth: .infinity)
                 .overlay(alignment: .trailing) { LanguageMenu() }
-            Spacer(minLength: 0)
-            VStack(spacing: 0) {
-                if let spotlight {
-                    dealCard(spotlight.deal, recipe: spotlight.recipe, savings: spotlight.savings)
-                } else {
-                    ZStack {
-                        Circle().fill(OB.sunSoft).frame(width: 200, height: 200)
-                        OBRays(opacity: 0.28, inner: 0.48, outer: 0.72, duration: 36, diameter: 260)
-                        ZestyMascot(mood: .talking, size: 130, seedKey: "land")
-                    }
-                    .frame(width: 200, height: 200)
-                    .obPop()
-                }
-
-                OBText("Meals you love, at prices you’ll love more.", 32, 800, tracking: -0.035, align: .center)
-                    .lineSpacing(-4)
-                    .padding(.top, 22)
-                OBText(spotlight == nil
-                       ? "I’ll learn your taste, then match it with the best grocery deals near you."
-                       : "This is a real deal from this week’s flyer, turned into a recipe.",
-                       15, 500, color: OB.muted, align: .center)
-                    .lineSpacing(3)
-                    .frame(maxWidth: 300)
-                    .padding(.top, 12)
-            }
-            Spacer(minLength: 0)
+            // The phone loop, edge to edge, like Cal AI's welcome screen. It takes the room the text leaves, so it
+            // shrinks on small iPhones instead of pushing the button off screen.
+            OBLandingLoop()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(.horizontal, -24)
+                .layoutPriority(-1)
+            OBText("Meals you love, at prices you’ll love more.", 32, 800, tracking: -0.035, align: .center)
+                .lineSpacing(-4)
+                .fixedSize(horizontal: false, vertical: true)
+            OBText("I’ll learn your taste, then match it with the best grocery deals near you.",
+                   15, 500, color: OB.muted, align: .center)
+                .lineSpacing(3)
+                .frame(maxWidth: 300)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.top, 10)
+                .padding(.bottom, 22)
             OBPrimaryButton(title: "GET STARTED") {
                 m.authCtx = .new
                 m.go(.hear)
@@ -60,28 +38,8 @@ struct OBLandingScreen: View {
         .padding(.horizontal, 24)
         .padding(.top, 8)
         .padding(.bottom, 8)
-        .background(OB.sun(rx: 1.1, ry: 0.55, cy: 0.34, stop: 0.64))
-    }
-
-    private func dealCard(_ deal: Deal, recipe: Recipe, savings: Double) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            FoodImage(name: recipe.imageName, height: 140, radius: 18)
-            Text(recipe.title).font(OB.font(18, 800)).foregroundStyle(OB.ink).lineLimit(2)
-            Text("\(deal.displayName) · \(deal.retailerDisplayName) · \(deal.priceText)")
-                .font(OB.font(13, 600)).foregroundStyle(OB.sub).lineLimit(2)
-            if savings > 0.5 {
-                Text("Saves \(Money.format(savings)) on this recipe")
-                    .font(OB.font(13, 800)).foregroundStyle(OB.green)
-            }
-            Text(DealTiming.endText(deal.validUntil))
-                .font(OB.font(12.5, 700)).foregroundStyle(OB.ink)
-            Text("The flyer really ends then. This is not a countdown we made up.")
-                .font(OB.font(12, 500)).foregroundStyle(OB.faint)
-        }
-        .padding(12)
-        .background(.white, in: .rect(cornerRadius: 24))
-        .shadow(color: OB.ink.opacity(0.08), radius: 10, y: 4)
-        .padding(.horizontal, 4)
+        // The video's own cream, flat, so the loop has no edge anywhere (a glow drifting to another cream showed a box).
+        .background(OBLandingLoop.backgroundColor.ignoresSafeArea())
     }
 }
 
