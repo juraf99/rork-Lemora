@@ -1,0 +1,28 @@
+name: Export sources
+
+# One-shot helper: packs the app's source code (no images or videos) as a downloadable artifact.
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/export-sources.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pack sources
+        run: |
+          git log -1 --format='%H %ci %s' > HEAD_COMMIT.txt
+          zip -qr "$RUNNER_TEMP/lemora-sources.zip" HEAD_COMMIT.txt ios-bitewise scripts .github supabase/config.toml \
+            -x '*.png' '*.jpg' '*.jpeg' '*.webp' '*.mp4' '*.mov' '*.gif' '*.ttf' '*.otf' '*.pdf' '*/xcuserdata/*'
+          ls -la "$RUNNER_TEMP/lemora-sources.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lemora-sources
+          path: ${{ runner.temp }}/lemora-sources.zip
+          retention-days: 3
