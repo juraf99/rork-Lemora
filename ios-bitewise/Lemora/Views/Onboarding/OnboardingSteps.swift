@@ -20,7 +20,7 @@ struct OBLandingScreen: View {
             OBText("Meals you love, at prices you’ll love more.", 32, 800, tracking: -0.035, align: .center)
                 .lineSpacing(-4)
                 .fixedSize(horizontal: false, vertical: true)
-            OBText("I’ll learn your taste, then match it with the best grocery deals near you.",
+            OBText("Recipes built from this week’s grocery deals near you.",
                    15, 500, color: OB.muted, align: .center)
                 .lineSpacing(3)
                 .frame(maxWidth: 300)
@@ -29,7 +29,7 @@ struct OBLandingScreen: View {
                 .padding(.bottom, 22)
             OBPrimaryButton(title: "GET STARTED") {
                 m.authCtx = .new
-                m.go(.hear)
+                m.go(.zip)
             }
             .tracking(0.34)
             OBLoginRow(size: 13.5) { m.authCtx = .existing; m.go(.signin) }
@@ -164,7 +164,7 @@ struct OBSignInScreen: View {
             }
             Spacer(minLength: 0)
             VStack(spacing: 0) {
-                ZestyMascot(mood: .happy, size: 110, seedKey: "si")
+                OBArt.image("ob3_wave").resizable().scaledToFit().frame(width: 110, height: 110)
                 OBText("Welcome back", 32, 800, tracking: -0.03, align: .center).padding(.top, 18)
                 OBText(m.authCtx == .merge ? "Sign in and I’ll keep the answers you just gave me." : "Sign in to pick up where you left off.",
                        14.5, 500, color: OB.muted, align: .center)
@@ -190,69 +190,55 @@ struct OBSignInScreen: View {
 struct OBStepScreen: View {
     @Environment(OnboardingModel.self) private var m
 
-    private var meta: (title: String, sub: String, mood: ZestyMascot.Mood) {
-        let hh = max(1, m.a.household)
+    /// v3: brand bar, back / progress / skip, then a big title. No speech bubble.
+    private var meta: (title: String, sub: String) {
         switch m.screen {
-        case .hear: return ("How did you hear about us?", "Just so I know who to thank.", .talking)
-        case .goal: return ("What are your goals?", "Pick all that apply. This shapes everything I recommend.", .idea)
-        case .weightAsk: return ("", "", .idea)
-        case .branch:
-            return m.isBodyGoal ? ("Let’s set your numbers", "Used to size portions and protein.", .idle)
-                                : ("What do you love eating?", "Pick a few. Swipes refine the rest.", .idle)
-        case .people: return ("How many people do you cook for each week?", "Counting you. Everyone at the table.", .talking)
-        case .diet: return ("Do you follow a specific diet?", "Pick all that apply. I’ll keep them compatible.", .talking)
-        case .allergies: return ("Any allergies or foods you’d rather skip?", "Allergies are strict. Foods you’d rather not eat are taste only.", .curious)
-        case .dislikes: return ("Anything you’d rather not eat?", "Tap a few or search any ingredient.", .talking)
-        case .meals: return ("What kind of recipes are you looking for?", "Pick the meals you want ideas for.", .idea)
-        case .location: return ("Where are you shopping from?", "I use this to find stores and deals near you.", .thinking)
-        case .stores: return ("Where do you shop?", "Pick every store you’d go to.", .cart)
-        case .budget: return ("What’s your weekly grocery budget?", hh == 1 ? String(localized: "For your whole household. I started from 1 person. Then tell me how you like to shop.") : String(localized: "For your whole household. I started from \(hh) people. Then tell me how you like to shop."), .thinking)
-        case .strategy: return ("How do you like to shop?", "I’ll plan your list around this.", .cart)
-        default: return ("", "", .idle)
+        case .zip: return ("What’s your ZIP or postal code?", "I’ll find the grocery stores and this week’s deals near you.")
+        case .stores: return ("Your stores near you", "I picked the ones near you. Tap to change.")
+        case .people: return ("How many are you cooking for?", "Counting you. I’ll size every recipe and your list.")
+        case .kitchen: return ("What’s already in your kitchen?", "I won’t make you buy what you already have.")
+        case .budget: return ("What do you want to spend?", "Per week, for your whole household.")
+        case .goal: return ("What are your goals?", "Pick all that apply.")
+        case .diet: return ("How do you eat?", "Pick all that apply. I’ll keep them compatible.")
+        case .allergies: return ("Any allergies?", "Strict filter. I’ll never show a recipe with these.")
+        case .dislikes: return ("Anything you don’t like?", "Tap a few or search any ingredient.")
+        case .referral: return ("Got a referral code?", "Optional. Paste a creator’s code so they get the thanks.")
+        default: return ("", "")
         }
     }
 
-    private var reaction: String {
-        let a = m.a
+    private var codeTyped: Bool { !m.codeText.trimmingCharacters(in: .whitespaces).isEmpty }
+    private var codeApplied: Bool { m.codeCheck == .valid || m.codeCheck == .offline }
+
+    private var buttonTitle: String {
         switch m.screen {
-        case .hear: return a.referral == "friends_family" ? "Tell them Zesty says hi!" : "Thanks! Good to know."
-        case .goal: return OBCatalog.goalReaction[a.goal] ?? ""
-        case .branch: return "Got it."
-        case .people:
-            if a.household == 1 { return String(localized: "Cooking for one, got it.") }
-            return a.household >= 5 ? String(localized: "Cooking for 5+, got it.") : String(localized: "Cooking for \(a.household), got it.")
-        case .diet: return m.dietNote.isEmpty ? "Got it. I’ll match every recipe to this." : m.dietNote
-        case .allergies:
-            if a.noAllergy { return String(localized: "Great, no restrictions to track.") }
-            return a.allergies.count == 1 ? String(localized: "1 allergen excluded, always.") : String(localized: "\(a.allergies.count) allergens excluded, always.")
-        case .dislikes:
-            if a.dislikes.isEmpty { return String(localized: "Okay, anything goes.") }
-            return a.dislikes.count == 1 ? String(localized: "Noted. I’ll keep 1 food off your plate.") : String(localized: "Noted. I’ll keep \(a.dislikes.count) foods off your plate.")
-        case .meals:
-            if (a.meals ?? []).isEmpty { return String(localized: "Everything it is, breakfast to dessert.") }
-            return String(localized: "Got it. I’ll focus on \(AppFormat.list(m.mealList).lowercased()).")
-        case .stores: return a.stores.count == 1 ? String(localized: "1 store selected.") : String(localized: "\(a.stores.count) stores selected.")
-        case .budget: return a.noBudget ? "Fine by me. I’ll still find the best value." : "Nice. I’ll work with that."
-        case .strategy: return OBCatalog.strategyReaction[a.strategy] ?? ""
-        default: return ""
+        case .zip: return "Find my stores"
+        case .kitchen: return (m.a.pantry ?? []).isEmpty ? "I have none of these" : "Continue"
+        case .dislikes: return m.a.dislikes.isEmpty ? "I eat everything" : "Continue"
+        case .referral: return !codeTyped ? "Skip" : (codeApplied ? "Continue" : "Apply code")
+        default: return "Continue"
         }
     }
 
-    private var mood: ZestyMascot.Mood {
-        if m.nudgeUntil > Date() { return .impatient }
-        let aNo = m.screen == .allergies && !m.aQuery.trimmingCharacters(in: .whitespaces).isEmpty && OBData.search(OBData.allergens, m.aQuery).isEmpty
-        let iNo = m.screen == .dislikes && !m.iQuery.trimmingCharacters(in: .whitespaces).isEmpty && OBData.search(OBData.ingredients, m.iQuery).isEmpty
-        if aNo || iNo { return .dizzy }
-        if m.reacted {
-            return m.screen == .branch && ["eat_healthier", "discover_meals"].contains(m.a.goal) ? .love : .happy
+    private func primary() {
+        if m.screen == .referral && codeTyped && !codeApplied {
+            if m.codeCheck == nil {
+                Task { @MainActor in
+                    await m.applyCreatorCode()
+                    if m.codeCheck == .valid || m.codeCheck == .offline { m.next() }
+                }
+            }
+            return
         }
-        return meta.mood
+        m.next()
     }
 
     var body: some View {
         let idx = m.stepIndex ?? 0
         let nudging = m.nudgeUntil > Date()
+        let pantry = m.a.pantry ?? []
         VStack(spacing: 0) {
+            OB3BrandBar()
             HStack(spacing: 14) {
                 OBBackButton { m.back() }
                 GeometryReader { geo in
@@ -268,34 +254,27 @@ struct OBStepScreen: View {
                     .font(OB.font(13, 700))
                     .foregroundStyle(OB.faint)
                     .buttonStyle(.plain)
-                    .opacity(m.skipLocked ? 0.35 : 1)
-                    .disabled(m.skipLocked)
+                    .opacity(m.screen == .zip ? 0 : (m.skipLocked ? 0.35 : 1))
+                    .disabled(m.skipLocked || m.screen == .zip)
             }
+            .padding(.top, 12)
 
-            if m.screen != .weightAsk {
-            HStack(alignment: .bottom, spacing: 10) {
-                ZestyMascot(mood: mood, size: 64, seedKey: "z\(m.screen.rawValue)")
-                    .id("z\(m.screen.rawValue)\(m.bump)\(nudging ? "n" : "")\(mood.rawValue)")
-                VStack(alignment: .leading, spacing: 4) {
-                    OBText(meta.title, 21, 800, tracking: -0.02)
-                    OBText(meta.sub, 12.5, 500, color: OB.sub)
-                }
-                .padding(.horizontal, 15)
-                .padding(.vertical, 13)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.white, in: UnevenRoundedRectangle(topLeadingRadius: 22, bottomLeadingRadius: 6, bottomTrailingRadius: 22, topTrailingRadius: 22))
-                .shadow(color: OB.ink.opacity(0.06), radius: 8, x: 0, y: 4)
+            VStack(alignment: .leading, spacing: 6) {
+                OBText(meta.title, 30, 800, tracking: -0.03)
+                OBText(meta.sub, 14, 500, color: OB.sub)
             }
-            .padding(.top, 26)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 22)
+            .id("t\(m.screen.rawValue)")
+            .obIn()
 
-            Text(nudging ? "Pick one first, I’m waiting!" : reaction)
-                .font(OB.font(12.5, 700))
-                .foregroundStyle(!m.dietNote.isEmpty && m.screen == .diet ? Color(hex: 0x8A5A00) : OB.green)
-                .frame(maxWidth: .infinity, minHeight: 18, alignment: .leading)
-                .padding(.leading, 76)
-                .padding(.top, 10)
-                .opacity((m.reacted || nudging) ? 1 : 0)
-                .animation(.easeInOut(duration: 0.25), value: m.reacted)
+            if nudging {
+                Text(m.screen == .zip ? "Type your ZIP or postal code first." : "Pick one first, I’m waiting!")
+                    .font(OB.font(12.5, 700))
+                    .foregroundStyle(OB.red)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, 8)
+                    .transition(.opacity)
             }
 
             ScrollView {
@@ -309,60 +288,58 @@ struct OBStepScreen: View {
             .scrollIndicators(.hidden)
             .scrollDismissesKeyboard(.interactively)
             .padding(.horizontal, -6)
-            .padding(.top, 16)
+            .padding(.top, 18)
 
-            Button { m.next() } label: {
-                Text(m.screen == .budget ? "CONTINUE" : "Continue")
-                    .font(OB.font(17, 800))
-                    .foregroundStyle(m.canContinue ? OB.ink : OB.disabledText)
-                    .frame(maxWidth: .infinity).frame(height: 58)
-                    .background(m.canContinue ? OB.lemon : OB.track, in: .capsule)
-                    .shadow(color: m.canContinue ? OB.lemon.opacity(0.4) : .clear, radius: 8, x: 0, y: 6)
+            if m.screen == .kitchen && !pantry.isEmpty {
+                HStack(spacing: 10) {
+                    Text("You save by already having these")
+                        .font(OB.font(14, 700)).foregroundStyle(.white.opacity(0.85))
+                    Spacer(minLength: 4)
+                    Text(verbatim: "≈ \(OnboardingModel.money(m.pantrySavings))")
+                        .font(OB.font(20, 800)).foregroundStyle(OB.lemon)
+                        .contentTransition(.numericText())
+                }
+                .padding(.horizontal, 18).padding(.vertical, 14)
+                .background(OB.ink, in: .rect(cornerRadius: 18))
+                .padding(.top, 10)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+
+            Button { primary() } label: {
+                ZStack {
+                    Text(verbatim: buttonTitle)
+                        .font(OB.font(17, 800))
+                        .foregroundStyle(m.canContinue ? OB.ink : OB.disabledText)
+                        .opacity(m.codeChecking ? 0 : 1)
+                    if m.codeChecking && m.screen == .referral { ProgressView().tint(OB.ink) }
+                }
+                .frame(maxWidth: .infinity).frame(height: 58)
+                .background(m.canContinue ? OB.lemon : OB.track, in: .capsule)
+                .shadow(color: m.canContinue ? OB.lemon.opacity(0.4) : .clear, radius: 8, x: 0, y: 6)
             }
             .buttonStyle(OBPress())
-            .padding(.top, 16)
+            .padding(.top, 14)
             .animation(.easeInOut(duration: 0.2), value: m.canContinue)
-
-            if m.screen == .hear {
-                OBLoginRow { m.authCtx = .existing; m.go(.signin) }.padding(.top, 10)
-            }
         }
         .padding(.horizontal, 24)
         .padding(.top, 8)
         .padding(.bottom, 8)
         .background(OB.cream.ignoresSafeArea())
+        .animation(.easeInOut(duration: 0.25), value: pantry.isEmpty)
     }
 
     @ViewBuilder private var stepBody: some View {
         switch m.screen {
-        case .hear: OBHearStep()
+        case .zip: OB3ZipStep()
+        case .stores: OB3StoresStep()
+        case .people: OB3PeopleStep()
+        case .kitchen: OB3KitchenStep()
+        case .budget: OB3BudgetStep()
         case .goal: OBGoalStep()
-        case .weightAsk: OBWeightAskStep()
-        case .branch: if m.isBodyGoal { OBBodyStep() } else { OBTasteStep() }
-        case .people: OBPeopleStep()
         case .diet: OBDietStep()
-        case .allergies:
-            VStack(spacing: 22) {
-                OBAllergyStep()
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("Foods you’d rather not eat").font(OB.font(16, 800)).foregroundStyle(OB.ink)
-                    Text("Optional. Taste only, separate from allergies.").font(OB.font(12.5, 500)).foregroundStyle(OB.sub)
-                    OBDislikeStep()
-                }
-            }
+        case .allergies: OBAllergyStep()
         case .dislikes: OBDislikeStep()
-        case .meals: OBMealStep()
-        case .location: OBLocationStep()
-        case .stores: OBStoresStep()
-        case .budget:
-            VStack(spacing: 22) {
-                OBBudgetStep()
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("How do you like to shop?").font(OB.font(16, 800)).foregroundStyle(OB.ink)
-                    OBStrategyStep()
-                }
-            }
-        case .strategy: OBStrategyStep()
+        case .referral: OBCreatorCodeCard()
         default: EmptyView()
         }
     }
@@ -761,8 +738,8 @@ struct OBDietStep: View {
                 HStack(spacing: 14) {
                     Text("🍽️").font(.system(size: 22))
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("No Specific Diet").font(OB.font(15, 800)).foregroundStyle(OB.ink)
-                        Text("I eat a bit of everything").font(OB.font(12, 500)).foregroundStyle(OB.sub)
+                        Text("I eat everything").font(OB.font(15, 800)).foregroundStyle(OB.ink)
+                        Text("No specific diet").font(OB.font(12, 500)).foregroundStyle(OB.sub)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     OBCheck(on: noneOn)

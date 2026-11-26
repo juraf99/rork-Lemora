@@ -27,7 +27,7 @@ nonisolated struct OnboardingAnswers: Codable, Hashable, Sendable {
     /// Recipe types wanted (breakfast, lunch, dinner, snack, dessert). nil or empty = all of them.
     var meals: [String]? = nil
     var locMode: String? = nil
-    var country: String = "CA"
+    var country: String = "US"
     var postal: String = ""
     var stores: [String] = []
     var budget: Int = 120
@@ -39,6 +39,10 @@ nonisolated struct OnboardingAnswers: Codable, Hashable, Sendable {
     var completed: Bool = false
     /// True once the user has seen their personalized plan (all questions answered).
     var reachedPlan: Bool? = nil
+    /// v3: kid-friendly meals, staples already at home, "build the cheapest week possible".
+    var kidFriendly: Bool? = nil
+    var pantry: [String]? = nil
+    var cheapest: Bool? = nil
 }
 
 /// Savings estimate, same placeholder formula as the design (conservative_budget_v1).
@@ -58,15 +62,16 @@ nonisolated struct SavingsEstimate: Codable, Hashable, Sendable {
 @Observable
 final class OnboardingModel {
     enum Screen: String, Codable, CaseIterable {
-        case landing, signin, hear, goal, weightAsk, branch, people, diet, allergies, dislikes, meals, location, stores, budget, strategy
-        case thanks, notif, ready, generating, savings, reminder, plan, account, email, verify, paywall, done
+        case landing, signin, hear, goal, weightAsk, branch, people, diet, allergies, dislikes, meals, location, stores, budget, strategy, zip, kitchen, referral
+        case thanks, notif, ready, generating, savings, reminder, plan, account, email, verify, paywall, done, finding, locked
     }
 
     enum AuthContext { case new, existing, merge }
     enum EmailMode { case create, signin }
 
     /// Allergies and disliked foods share one screen. Budget and shopping strategy share another.
-    static let steps: [Screen] = [.hear, .goal, .weightAsk, .branch, .people, .diet, .allergies, .meals, .location, .stores, .budget]
+    /// v3 order. `.finding` plays between the ZIP and the stores.
+    static let steps: [Screen] = [.zip, .stores, .people, .kitchen, .budget, .goal, .diet, .allergies, .dislikes, .referral]
     private static let storageKey = "lemora-onboarding-v2"
     private static let screenKey = "lemora-onboarding-v2-screen"
 
@@ -121,7 +126,7 @@ final class OnboardingModel {
 
     /// Screens that only come after the last question.
     private static let afterQuestions: Set<Screen> = [.thanks, .notif, .ready, .generating, .savings, .reminder,
-                                                      .plan, .account, .email, .verify, .paywall, .done]
+                                                      .plan, .account, .email, .verify, .paywall, .done, .locked]
 
     init(entry: Entry = .signedOut) {
         let saved = UserDefaults.standard.data(forKey: Self.storageKey)
@@ -132,11 +137,12 @@ final class OnboardingModel {
         if entry == .lapsed {
             a = saved ?? OnboardingAnswers()
             paywallOnly = true
-            screen = .plan
+            screen = .locked
             needsRemoteAnswers = !answeredAll
         } else if answeredAll, let saved {
             a = saved
-            screen = .plan
+            // v3: the app stays locked on this screen until they start the trial.
+            screen = .locked
         } else {
             // Fresh answers in memory; the old partial ones get overwritten as soon as they answer.
             a = OnboardingAnswers()
@@ -150,11 +156,11 @@ final class OnboardingModel {
     func restoreRemoteAnswersIfNeeded() async {
         guard needsRemoteAnswers else { return }
         needsRemoteAnswers = false
-        if let remote = await OnboardingSync.fetch(), remote.referral != nil {
+        if let remote = await OnboardingSync.fetch(), remote.referral != nil || remote.reachedPlan == true {
             a = remote
             go(.plan)
         } else if paywallOnly {
-            go(.paywall)
+            go(.locked)
         }
     }
 
@@ -184,7 +190,7 @@ final class OnboardingModel {
     func go(_ s: Screen) {
         genTask?.cancel()
         if s == .budget && !a.budgetTouched {
-            a.budget = min(1000, Int((Double(max(1, a.household)) * 65 / 5).rounded()) * 5)
+            a.budget = min(400, Int((Double(max(1, a.household)) * 65 / 5).rounded()) * 5)
         }
         withAnimation(.easeInOut(duration: 0.25)) {
             screen = s
@@ -193,7 +199,7 @@ final class OnboardingModel {
         aQuery = ""
         iQuery = ""
         errorText = nil
-        if s == .plan { a.reachedPlan = true }
+        if s == .plan || s == .locked { a.reachedPlan = true }
         if s == .generating { startGen() }
         if s == .savings { startCount() }
     }
@@ -210,6 +216,7 @@ final class OnboardingModel {
             return
         }
         if screen == .weightAsk && a.hasTargetWeight == nil { a.hasTargetWeight = true }
+        if screen == .zip { go(.finding); return }
         let steps = flow
         go(i < steps.count - 1 ? steps[i + 1] : (a.reachedPlan == true ? .plan : .thanks))
     }
@@ -223,7 +230,7 @@ final class OnboardingModel {
     /// Screens that need a real answer. Skip cannot pass them.
     var skipLocked: Bool {
         switch screen {
-        case .hear, .allergies, .location, .stores: return !canContinue
+        case .zip, .allergies, .stores: return !canContinue
         default: return false
         }
     }
@@ -247,7 +254,7 @@ final class OnboardingModel {
 
     var canContinue: Bool {
         switch screen {
-        case .location: currentLocation != nil
+        case .location, .zip: currentLocation != nil
         case .stores: !a.stores.isEmpty
         case .hear: a.referral != nil
         case .allergies: a.noAllergy || !a.allergies.isEmpty
@@ -483,6 +490,7 @@ final class OnboardingModel {
         h.combine(a.cuisines); h.combine(a.diets); h.combine(a.allergies); h.combine(a.noAllergy); h.combine(a.dislikes)
         h.combine(a.meals); h.combine(a.locMode); h.combine(a.country); h.combine(a.stores); h.combine(a.noBudget)
         h.combine(a.strategy); h.combine(a.notif); h.combine(a.plan)
+        h.combine(a.kidFriendly); h.combine(a.pantry); h.combine(a.cheapest)
         return h.finalize()
     }
 
@@ -582,7 +590,7 @@ final class OnboardingModel {
         let hh = max(1, a.household)
         let base = a.noBudget ? 60 * hh : a.budget
         let rates = ["one": 0.05, "balanced": 0.08, "max": 0.11]
-        let rate = (rates[a.strategy] ?? 0.08) + Double(min(max(a.stores.count - 1, 0), 2)) * 0.01
+        let rate = (rates[a.cheapest == true ? "max" : a.strategy] ?? 0.08) + Double(min(max(a.stores.count - 1, 0), 2)) * 0.01
         let w = Int((Double(base) * rate).rounded())
         return SavingsEstimate(currency: currency, baselineBudget: base,
                                baselineSource: a.noBudget ? "household_baseline" : "weekly_budget",
@@ -658,7 +666,7 @@ final class OnboardingModel {
         }
         let granted = (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
         a.notif = granted ? "allowed" : "denied_system"
-        go(.ready)
+        go(.generating)
     }
 }
 

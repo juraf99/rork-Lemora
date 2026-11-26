@@ -1,0 +1,765 @@
+import StoreKit
+import SwiftUI
+
+// Onboarding v3 (spec: claude/lemora-onboarding-v3-spec.md, mockup artifact Q1EwFw2UrkvdBLqL6nhg6F).
+// ZIP → finding stores → your stores → cooking for → kitchen → budget → goals → diet → allergies → dislikes →
+// referral code → thanks → notifications → building → savings → plan → locked app (hard paywall gate).
+
+// MARK: - Brand bar (waving Zesty + wordmark, never the app icon)
+
+struct OB3BrandBar: View {
+    var body: some View {
+        HStack(spacing: 8) {
+            OBArt.image("ob3_wave").resizable().scaledToFit().frame(width: 34, height: 34)
+            LemoraWordmark(size: 22, color: OB.ink)
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "Lemora"))
+    }
+}
+
+// MARK: - Model helpers
+
+struct OB3StoreChoice: Hashable { let name: String; let logo: String? }
+
+extension OnboardingModel {
+    var pantrySavings: Double {
+        let picked = a.pantry ?? []
+        return OB3Kitchen.items.filter { picked.contains($0.id) }.reduce(0) { $0 + $1.price }
+    }
+
+    func togglePantry(_ id: String) {
+        var picked = a.pantry ?? []
+        if picked.contains(id) { picked.removeAll { $0 == id } } else { picked.append(id) }
+        a.pantry = picked
+        react()
+    }
+
+    /// The stores found at this ZIP / postal code, the ones Lemora reads flyers for first.
+    var storeChoices: [OB3StoreChoice] {
+        var seen = Set<String>()
+        var out: [OB3StoreChoice] = []
+        func add(_ name: String, _ logo: String?) {
+            let id = Self.storeId(name)
+            guard !seen.contains(id) else { return }
+            seen.insert(id)
+            out.append(OB3StoreChoice(name: name, logo: logo))
+        }
+        if !nearbyStores.isEmpty {
+            for s in nearbyStores where s.covered { add(s.name, s.logo) }
+            for s in nearbyStores where !s.covered { add(s.name, s.logo) }
+        } else if let loc = currentLocation {
+            for name in loc.chains { add(name, nil) }
+            for name in OBData.storesMore[a.country]?[loc.key] ?? [] { add(name, nil) }
+        }
+        return out
+    }
+
+    /// Preselects the main stores near the code (once per code), so most people just tap Continue.
+    func preselectNearbyStores() {
+        let code = currentLocation?.postal ?? a.postal
+        guard a.stores.isEmpty || a.locMode != "v3:\(code)" else { return }
+        let covered = nearbyStores.filter(\.covered).map(\.name)
+        let names: [String]
+        if !covered.isEmpty {
+            names = Array(covered.prefix(8))
+        } else if !nearbyStores.isEmpty {
+            names = Array(nearbyStores.prefix(7).map(\.name))
+        } else {
+            names = Array((currentLocation?.chains ?? []).prefix(7))
+        }
+        if !names.isEmpty { a.stores = names }
+        a.locMode = "v3:\(code)"
+    }
+}
+
+// MARK: - ZIP / postal code
+
+struct OB3ZipStep: View {
+    @Environment(OnboardingModel.self) private var m
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        let us = m.a.country != "CA"
+        VStack(spacing: 18) {
+            HStack(spacing: 4) {
+                countryButton("🇺🇸 USA", on: us) { m.setCountry("US") }
+                countryButton("🇨🇦 Canada", on: !us) { m.setCountry("CA") }
+            }
+            .padding(4)
+            .background(OB.pill, in: .capsule)
+
+            TextField(us ? "10001" : "H1T 2N8", text: Binding(get: { m.a.postal }, set: { m.setPostal($0) }))
+                .font(OB.font(40, 800))
+                .tracking(1.5)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(OB.ink)
+                .keyboardType(us ? .numberPad : .asciiCapable)
+                .textInputAutocapitalization(.characters)
+                .autocorrectionDisabled()
+                .textContentType(.postalCode)
+                .focused($focused)
+                .submitLabel(.go)
+                .onSubmit { m.next() }
+                .frame(height: 86)
+                .background(.white, in: .rect(cornerRadius: 24))
+                .overlay(RoundedRectangle(cornerRadius: 24)
+                    .strokeBorder(m.currentLocation != nil ? OB.green : OB.inputBorder, lineWidth: m.currentLocation != nil ? 2 : 1.5))
+                .shadow(color: OB.ink.opacity(0.05), radius: 6, x: 0, y: 3)
+                .accessibilityLabel(Text(us ? "ZIP code" : "Postal code"))
+
+            if let loc = m.currentLocation {
+                Label {
+                    Text(verbatim: m.placeName(loc))
+                } icon: {
+                    Image(systemName: "mappin.circle.fill")
+                }
+                .font(OB.font(14, 700))
+                .foregroundStyle(OB.green)
+                .transition(.opacity)
+                .task(id: loc.postal) { await m.lookupCity() }
+            }
+        }
+        .padding(.top, 8)
+        .animation(.easeInOut(duration: 0.2), value: m.currentLocation?.postal)
+        .onAppear {
+            // USA by default in v3.
+            if m.a.postal.isEmpty && m.a.country == "AU" { m.setCountry("US") }
+            focused = true
+        }
+    }
+
+    private func countryButton(_ title: String, on: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(verbatim: title)
+                .font(OB.font(15, 800))
+                .foregroundStyle(on ? .white : OB.ink)
+                .frame(maxWidth: .infinity)
+                .frame(height: 44)
+                .background(on ? OB.ink : .clear, in: .capsule)
+        }
+        .buttonStyle(OBPress())
+        .animation(.easeInOut(duration: 0.2), value: on)
+    }
+}
+
+// MARK: - Finding stores
+
+struct OB3FindingScreen: View {
+    @Environment(OnboardingModel.self) private var m
+    @State private var pins = 0
+    @State private var done = false
+    private let spots: [(CGFloat, CGFloat)] = [(0.30, 0.30), (0.70, 0.27), (0.54, 0.56), (0.24, 0.64),
+                                                 (0.76, 0.62), (0.46, 0.20), (0.60, 0.80)]
+    private let side: CGFloat = 270
+
+    var body: some View {
+        let postal = m.currentLocation?.postal ?? m.a.postal
+        let found = max(m.storeChoices.count, 0)
+        let shown = done ? found : min(found, pins)
+        VStack(spacing: 0) {
+            OB3BrandBar()
+            Spacer(minLength: 0)
+            map
+            OBText("Finding grocery stores near \(postal)", 26, 800, tracking: -0.02, align: .center)
+                .padding(.top, 30)
+            HStack(spacing: 8) {
+                if done {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(OB.green)
+                } else {
+                    ProgressView().controlSize(.small).tint(OB.sub)
+                }
+                Text(verbatim: shown == 1 ? "1 store found" : "\(shown) stores found")
+                    .font(OB.font(14, 700))
+                    .foregroundStyle(OB.sub)
+                    .contentTransition(.numericText())
+                    .monospacedDigit()
+            }
+            .padding(.top, 12)
+            .animation(.easeInOut(duration: 0.2), value: shown)
+            Spacer(minLength: 0)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 24)
+        .padding(.top, 8)
+        .padding(.bottom, 8)
+        .background(OB.cream.ignoresSafeArea())
+        .task { await run() }
+    }
+
+    private var map: some View {
+        ZStack {
+            Circle().fill(Color(hex: 0xE7F0DA))
+            Canvas { ctx, size in
+                var p = Path()
+                for f in [0.22, 0.5, 0.78] as [CGFloat] {
+                    p.move(to: CGPoint(x: 0, y: size.height * f))
+                    p.addLine(to: CGPoint(x: size.width, y: size.height * f + 16))
+                    p.move(to: CGPoint(x: size.width * f, y: 0))
+                    p.addLine(to: CGPoint(x: size.width * f - 12, y: size.height))
+                }
+                ctx.stroke(p, with: .color(.white), lineWidth: 7)
+                var park = Path()
+                park.addEllipse(in: CGRect(x: size.width * 0.58, y: size.height * 0.34, width: 46, height: 32))
+                ctx.fill(park, with: .color(Color(hex: 0xC9E2B3)))
+            }
+            .clipShape(Circle())
+            Circle().strokeBorder(.white, lineWidth: 6)
+            Circle().fill(OB.ink).frame(width: 18, height: 18)
+                .overlay(Circle().strokeBorder(.white, lineWidth: 3))
+            ForEach(0..<min(pins, spots.count), id: \.self) { i in
+                Image(systemName: "cart.fill")
+                    .font(.system(size: 14, weight: .bold))
+                    .foregroundStyle(OB.ink)
+                    .frame(width: 34, height: 34)
+                    .background(OB.lemon, in: .circle)
+                    .overlay(Circle().strokeBorder(.white, lineWidth: 2))
+                    .shadow(color: OB.ink.opacity(0.18), radius: 4, x: 0, y: 2)
+                    .position(x: spots[i].0 * side, y: spots[i].1 * side)
+                    .transition(.scale(scale: 0.3).combined(with: .opacity))
+            }
+        }
+        .frame(width: side, height: side)
+        .shadow(color: OB.ink.opacity(0.08), radius: 14, x: 0, y: 8)
+        .accessibilityHidden(true)
+    }
+
+    private func run() async {
+        let model = m
+        Task { @MainActor in await model.loadNearbyStores() }
+        for i in 1...spots.count {
+            try? await Task.sleep(for: .milliseconds(360))
+            if Task.isCancelled { return }
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { pins = i }
+        }
+        // Wait for the lookup, but never more than 8 more seconds: the regional list is the fallback.
+        let deadline = Date().addingTimeInterval(8)
+        while model.nearbyLoading && Date() < deadline {
+            try? await Task.sleep(for: .milliseconds(150))
+            if Task.isCancelled { return }
+        }
+        withAnimation(.easeInOut(duration: 0.25)) { done = true }
+        model.preselectNearbyStores()
+        try? await Task.sleep(for: .milliseconds(800))
+        if model.screen == .finding { model.go(.stores) }
+    }
+}
+
+// MARK: - Your stores near you
+
+struct OB3StoreLogo: View {
+    let name: String
+    let logo: String?
+
+    static func localLogo(_ name: String) -> String? {
+        let n = name.lowercased().folding(options: .diacriticInsensitive, locale: nil)
+        if n.contains("walmart") { return "ob3_logo_walmart" }
+        if n.contains("super c") || n == "superc" { return "ob3_logo_superc" }
+        if n == "iga" || n.hasPrefix("iga ") || n.hasSuffix(" iga") { return "ob3_logo_iga" }
+        if n == "maxi" || n.hasPrefix("maxi ") { return "ob3_logo_maxi" }
+        if n == "metro" || n.hasPrefix("metro ") { return "ob3_logo_metro" }
+        if n.contains("adonis") { return "ob3_logo_adonis" }
+        return nil
+    }
+
+    var body: some View {
+        if let local = Self.localLogo(name) {
+            OBArt.image(local).resizable().scaledToFit()
+        } else if let logo, let url = URL(string: logo) {
+            AsyncImage(url: url) { phase in
+                if let image = phase.image {
+                    image.resizable().scaledToFit()
+                } else {
+                    initials
+                }
+            }
+        } else {
+            initials
+        }
+    }
+
+    private var initials: some View {
+        let b = OBData.brand[name]
+        return Text(verbatim: OBCatalog.initials(name))
+            .font(OB.font(15, 800))
+            .foregroundStyle(Color(hex: b?.1 ?? 0xFFFFFF))
+            .lineLimit(1).minimumScaleFactor(0.7)
+            .frame(width: 46, height: 46)
+            .background(Color(hex: b?.0 ?? 0x2F9E4F), in: .circle)
+    }
+}
+
+struct OB3StoresStep: View {
+    @Environment(OnboardingModel.self) private var m
+    @State private var showOther = false
+    private let cols = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+
+    var body: some View {
+        let all = m.storeChoices
+        let mainCount = max(7, all.prefix(9).filter { m.isStorePicked($0.name) }.count)
+        let main = Array(all.prefix(mainCount))
+        let rest = Array(all.dropFirst(mainCount))
+        VStack(alignment: .leading, spacing: 12) {
+            if let loc = m.currentLocation {
+                HStack(spacing: 6) {
+                    Image(systemName: "mappin.circle.fill").foregroundStyle(OB.green)
+                    Text(verbatim: "\(loc.postal) · \(m.placeName(loc))").font(OB.font(13, 700)).foregroundStyle(OB.ink)
+                    if m.nearbyLoading { ProgressView().controlSize(.mini) }
+                    Spacer()
+                    Button("Change") { m.go(.zip) }.font(OB.font(13, 700)).foregroundStyle(OB.green).buttonStyle(.plain)
+                }
+            }
+            LazyVGrid(columns: cols, spacing: 12) {
+                ForEach(main, id: \.name) { s in tile(s.name, s.logo) }
+                if showOther {
+                    ForEach(rest, id: \.name) { s in tile(s.name, s.logo) }
+                } else {
+                    otherTile(count: rest.count)
+                }
+            }
+        }
+        .task(id: m.currentLocation?.postal) {
+            await m.loadNearbyStores()
+            m.preselectNearbyStores()
+        }
+    }
+
+    private func tile(_ name: String, _ logo: String?) -> some View {
+        let on = m.isStorePicked(name)
+        return Button { m.toggleStore(name) } label: {
+            VStack(spacing: 8) {
+                OB3StoreLogo(name: name, logo: logo)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 46)
+                Text(verbatim: name).font(OB.font(13, 700)).foregroundStyle(OB.ink)
+                    .lineLimit(1).minimumScaleFactor(0.75)
+            }
+            .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity)
+            .frame(height: 108)
+            .overlay(alignment: .topTrailing) { OBCheck(on: on, size: 22).padding(8) }
+            .obCard(on)
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func otherTile(count: Int) -> some View {
+        Button { withAnimation(.easeInOut(duration: 0.25)) { showOther = true } } label: {
+            VStack(spacing: 6) {
+                Text(verbatim: "+").font(OB.font(30, 800)).foregroundStyle(OB.green)
+                Text("Other").font(OB.font(14, 800)).foregroundStyle(OB.ink)
+                if count > 0 {
+                    Text(verbatim: "\(count) more").font(OB.font(11.5, 600)).foregroundStyle(OB.sub)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 108)
+            .background(Color.white.opacity(0.6), in: .rect(cornerRadius: 22))
+            .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(OB.border, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+// MARK: - How many are you cooking for?
+
+struct OB3PeopleStep: View {
+    @Environment(OnboardingModel.self) private var m
+
+    var body: some View {
+        let n = max(1, m.a.household)
+        VStack(spacing: 16) {
+            VStack(spacing: 2) {
+                HStack(spacing: 14) {
+                    stepper("−", enabled: n > 1) { m.setHousehold(n - 1) }
+                    Text(verbatim: "\(n)")
+                        .font(OB.font(112, 800))
+                        .tracking(-4)
+                        .monospacedDigit()
+                        .foregroundStyle(OB.ink)
+                        .contentTransition(.numericText())
+                        .frame(minWidth: 140)
+                    stepper("+", enabled: n < 10) { m.setHousehold(n + 1) }
+                }
+                Text(verbatim: n == 1 ? "person" : "people").font(OB.font(17, 700)).foregroundStyle(OB.sub)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 26)
+            .background(.white, in: .rect(cornerRadius: 28))
+            .shadow(color: OB.ink.opacity(0.06), radius: 8, x: 0, y: 4)
+            .animation(.snappy(duration: 0.25), value: n)
+
+            Toggle(isOn: Binding(get: { m.a.kidFriendly == true }, set: { m.a.kidFriendly = $0; m.react() })) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Kid-friendly meals").font(OB.font(15.5, 800)).foregroundStyle(OB.ink)
+                    Text("Simple flavours the whole table will eat.").font(OB.font(12.5, 500)).foregroundStyle(OB.sub)
+                }
+            }
+            .tint(OB.green)
+            .padding(.horizontal, 18).padding(.vertical, 14)
+            .background(.white, in: .rect(cornerRadius: 22))
+            .shadow(color: OB.ink.opacity(0.05), radius: 5, x: 0, y: 2)
+        }
+    }
+
+    private func stepper(_ t: String, enabled: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(verbatim: t).font(OB.font(28, 800)).foregroundStyle(enabled ? OB.ink : OB.disabledText)
+                .frame(width: 56, height: 56).background(OB.pill, in: .circle)
+        }
+        .buttonStyle(OBPress())
+        .disabled(!enabled)
+    }
+}
+
+// MARK: - What's already in your kitchen?
+
+enum OB3Kitchen {
+    struct Item: Identifiable { let id: String; let name: String; let price: Double }
+
+    /// Typical shelf prices, only used for the "you save by already having these" line.
+    static let items: [Item] = [
+        .init(id: "olive_oil", name: "Olive oil", price: 8.99),
+        .init(id: "rice", name: "Rice", price: 4.49),
+        .init(id: "spaghetti", name: "Pasta", price: 2.29),
+        .init(id: "egg", name: "Eggs", price: 4.79),
+        .init(id: "butter", name: "Butter", price: 6.49),
+        .init(id: "flour", name: "Flour", price: 4.99),
+        .init(id: "milk", name: "Milk", price: 5.29),
+        .init(id: "garlic", name: "Garlic", price: 1.49),
+        .init(id: "onion", name: "Onions", price: 3.49),
+        .init(id: "soy_sauce", name: "Soy sauce", price: 3.99),
+        .init(id: "salt", name: "Salt", price: 4.00),
+        .init(id: "crushed_tomato", name: "Crushed tomatoes", price: 1.99),
+    ]
+}
+
+struct OB3KitchenStep: View {
+    @Environment(OnboardingModel.self) private var m
+    private let cols = Array(repeating: GridItem(.flexible(), spacing: 10), count: 3)
+
+    var body: some View {
+        let picked = m.a.pantry ?? []
+        LazyVGrid(columns: cols, spacing: 10) {
+            ForEach(OB3Kitchen.items) { item in
+                let on = picked.contains(item.id)
+                Button { m.togglePantry(item.id) } label: {
+                    VStack(spacing: 6) {
+                        OBArt.image("ob3_k_\(item.id)").resizable().scaledToFit()
+                            .frame(height: 64)
+                            .clipShape(.rect(cornerRadius: 10))
+                        Text(verbatim: item.name).font(OB.font(12.5, 700)).foregroundStyle(OB.ink)
+                            .lineLimit(1).minimumScaleFactor(0.75)
+                    }
+                    .padding(.horizontal, 8).padding(.top, 12).padding(.bottom, 10)
+                    .frame(maxWidth: .infinity)
+                    .overlay(alignment: .topTrailing) { OBCheck(on: on, size: 20).padding(6) }
+                    .obCard(on, radius: 20)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+}
+
+// MARK: - What do you want to spend?
+
+struct OB3BudgetStep: View {
+    @Environment(OnboardingModel.self) private var m
+
+    var body: some View {
+        let cheapest = m.a.cheapest == true
+        VStack(spacing: 16) {
+            VStack(spacing: 2) {
+                Text(verbatim: cheapest ? "Cheapest" : OnboardingModel.money(Double(min(400, m.a.budget))))
+                    .font(OB.font(cheapest ? 62 : 84, 800))
+                    .tracking(-3)
+                    .monospacedDigit()
+                    .foregroundStyle(OB.ink)
+                    .contentTransition(.numericText())
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                Text(verbatim: cheapest ? "I’ll find the lowest-cost week near you" : "per week")
+                    .font(OB.font(14, 600)).foregroundStyle(OB.sub)
+                Slider(value: Binding(get: { Double(min(400, max(30, m.a.budget))) }, set: { m.setBudget(Int($0)) }),
+                       in: 30...400, step: 5,
+                       onEditingChanged: { editing in if !editing { m.react() } })
+                    .tint(OB.green)
+                    .padding(.top, 20)
+                    .disabled(cheapest)
+                    .opacity(cheapest ? 0.35 : 1)
+                HStack {
+                    Text(verbatim: OnboardingModel.money(30)); Spacer(); Text(verbatim: OnboardingModel.money(400))
+                }
+                .font(OB.font(11.5, 500)).foregroundStyle(OB.faint)
+            }
+            .padding(20)
+            .background(.white, in: .rect(cornerRadius: 28))
+            .shadow(color: OB.ink.opacity(0.06), radius: 8, x: 0, y: 4)
+            .animation(.easeInOut(duration: 0.2), value: cheapest)
+
+            Toggle(isOn: Binding(get: { m.a.cheapest == true }, set: { on in
+                m.a.cheapest = on
+                m.a.strategy = on ? "max" : "balanced"
+                m.react()
+            })) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Build the cheapest week possible").font(OB.font(15.5, 800)).foregroundStyle(OB.ink)
+                    Text("I’ll pick the lowest-priced recipes from this week’s deals.").font(OB.font(12.5, 500)).foregroundStyle(OB.sub)
+                }
+            }
+            .tint(OB.green)
+            .padding(.horizontal, 18).padding(.vertical, 14)
+            .background(.white, in: .rect(cornerRadius: 22))
+            .shadow(color: OB.ink.opacity(0.05), radius: 5, x: 0, y: 2)
+        }
+    }
+}
+
+// MARK: - Your Lemora plan (no brand bar)
+
+struct OB3PlanScreen: View {
+    @Environment(OnboardingModel.self) private var m
+    @Environment(AppStore.self) private var store
+
+    var body: some View {
+        let est = m.estimate
+        let picks = Array(store.planPreview(for: m.makeProfile(base: store.data.profile)).matches.prefix(5))
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Your Lemora plan").font(OB.font(30, 800)).tracking(-0.9).foregroundStyle(OB.ink)
+                    OBText("Built from your answers. You can change anything later.", 14, 500, color: OB.sub)
+                        .padding(.top, 4)
+
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("You could save").font(OB.font(13, 700)).foregroundStyle(.white.opacity(0.7))
+                        (Text(verbatim: OnboardingModel.money(Double(est.annual))).font(OB.font(46, 800)).foregroundColor(OB.lemon)
+                         + Text(verbatim: " / year").font(OB.font(18, 800)).foregroundColor(.white.opacity(0.8)))
+                            .tracking(-1.2)
+                        Text(verbatim: "≈ \(OnboardingModel.money(Double(est.weekly))) every week")
+                            .font(OB.font(13, 700)).foregroundStyle(.white.opacity(0.7))
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 20).padding(.vertical, 20)
+                    .background(OB.ink, in: .rect(cornerRadius: 26))
+                    .padding(.top, 18)
+
+                    if !picks.isEmpty {
+                        Text("Your first recipes").font(OB.font(18, 800)).foregroundStyle(OB.ink).padding(.top, 24)
+                        ScrollView(.horizontal) {
+                            LazyHStack(spacing: 12) {
+                                ForEach(picks, id: \.id) { p in
+                                    VStack(alignment: .leading, spacing: 0) {
+                                        Color(hex: 0xEFE6D2)
+                                            .frame(height: 150)
+                                            .overlay { FoodImage(name: p.recipe.imageName, height: 150, radius: 0).allowsHitTesting(false) }
+                                            .clipped()
+                                        Text(p.recipe.title).font(OB.font(14, 800)).foregroundStyle(OB.ink)
+                                            .lineLimit(2)
+                                            .frame(maxWidth: .infinity, minHeight: 40, alignment: .topLeading)
+                                            .padding(.horizontal, 12).padding(.top, 10).padding(.bottom, 12)
+                                    }
+                                    .frame(width: 220)
+                                    .background(.white)
+                                    .clipShape(.rect(cornerRadius: 22))
+                                    .shadow(color: OB.ink.opacity(0.07), radius: 6, x: 0, y: 3)
+                                }
+                            }
+                            .scrollTargetLayout()
+                            .padding(.vertical, 8)
+                        }
+                        .scrollTargetBehavior(.viewAligned)
+                        .scrollIndicators(.hidden)
+                        .contentMargins(.horizontal, 24, for: .scrollContent)
+                        .padding(.horizontal, -24)
+                        .padding(.top, 4)
+                    }
+
+                    Text("Your choices").font(OB.font(18, 800)).foregroundStyle(OB.ink).padding(.top, 20)
+                    OBFlow(spacing: 8) {
+                        ForEach(choices, id: \.self) { c in
+                            Text(verbatim: c)
+                                .font(OB.font(13, 700)).foregroundStyle(OB.ink)
+                                .padding(.horizontal, 12).padding(.vertical, 8)
+                                .background(.white, in: .capsule)
+                                .shadow(color: OB.ink.opacity(0.05), radius: 3, x: 0, y: 1)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, 10)
+                }
+                .padding(.horizontal, 24)
+                .padding(.top, 16)
+                .padding(.bottom, 12)
+            }
+            .scrollIndicators(.hidden)
+
+            OBPrimaryButton(title: "CONTINUE") {
+                if store.isPremium {
+                    m.go(store.data.account?.userId != nil ? .done : .account)
+                } else {
+                    m.go(.locked)
+                }
+            }
+            .padding(.horizontal, 24)
+            .padding(.top, 8)
+        }
+        .padding(.bottom, 8)
+        .background(OB.cream.ignoresSafeArea())
+    }
+
+    private var choices: [String] {
+        let a = m.a
+        var out: [String] = []
+        for id in m.selectedGoals {
+            if let g = OBCatalog.goals.first(where: { $0.id == id }) { out.append("🎯 " + lemoraLocalized(g.label)) }
+        }
+        out.append(a.diets.contains("none") ? "🍽️ I eat everything" : "🥗 " + m.dietList.joined(separator: " + "))
+        out.append(a.noAllergy || a.allergies.isEmpty ? "✅ No allergies" : "🚫 " + a.allergies.map { m.allergenName($0) }.joined(separator: ", "))
+        if !a.dislikes.isEmpty { out.append("👎 " + a.dislikes.map { lemoraLocalized($0.name) }.joined(separator: ", ")) }
+        let n = max(1, a.household)
+        out.append(n == 1 ? "👤 Cooking for 1" : "👥 Cooking for \(n)")
+        if a.kidFriendly == true { out.append("🧒 Kid-friendly") }
+        out.append(a.cheapest == true ? "💸 Cheapest week" : "💵 \(OnboardingModel.money(Double(a.budget))) / week")
+        if let loc = m.currentLocation {
+            out.append(a.stores.count == 1 ? "🛒 1 store near \(loc.postal)" : "🛒 \(a.stores.count) stores near \(loc.postal)")
+        }
+        if let pantry = a.pantry, !pantry.isEmpty { out.append("🧂 \(pantry.count) already at home") }
+        return out
+    }
+}
+
+// MARK: - Locked app (hard paywall gate)
+
+struct OB3LockedScreen: View {
+    @Environment(OnboardingModel.self) private var m
+    @Environment(AppStore.self) private var store
+    @State private var showPrivacy = false
+    @State private var restoring = false
+    @State private var message: String?
+
+    var body: some View {
+        let first = store.planPreview(for: m.makeProfile(base: store.data.profile)).matches.first
+        ZStack(alignment: .bottom) {
+            fakeHome(title: first?.recipe.title, image: first?.recipe.imageName)
+                .blur(radius: 10)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+            Color.black.opacity(0.10).ignoresSafeArea().allowsHitTesting(false)
+            sheet
+        }
+        .background(OB.cream.ignoresSafeArea())
+        .onAppear {
+            m.a.reachedPlan = true
+            if store.isPremium { m.go(store.data.account?.userId != nil ? .done : .account) }
+            store.track("locked_gate_viewed", ["stores": String(m.a.stores.count)])
+        }
+        .sheet(isPresented: $showPrivacy) { NavigationStack { PrivacyView() } }
+    }
+
+    private func fakeHome(title: String?, image: String?) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                LemoraWordmark(size: 26, color: OB.ink)
+                Spacer()
+                Text(verbatim: "🔥 1").font(OB.font(14, 800)).foregroundStyle(OB.ink)
+                    .padding(.horizontal, 12).padding(.vertical, 6).background(.white, in: .capsule)
+            }
+            Text("Good evening").font(OB.font(28, 800)).foregroundStyle(OB.ink).padding(.top, 8)
+            Text("Swipe to build your week").font(OB.font(14, 600)).foregroundStyle(OB.sub)
+            ZStack(alignment: .bottomLeading) {
+                Color(hex: 0xEFE6D2)
+                    .frame(height: 380)
+                    .overlay {
+                        if let image { FoodImage(name: image, height: 380, radius: 0) }
+                    }
+                    .clipShape(.rect(cornerRadius: 28))
+                Text(verbatim: title ?? "Your first recipe")
+                    .font(OB.font(22, 800)).foregroundStyle(.white)
+                    .shadow(color: .black.opacity(0.3), radius: 6)
+                    .padding(20)
+            }
+            .padding(.top, 6)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 24)
+        .padding(.top, 8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+
+    private var storeLine: String {
+        let stores = m.a.stores
+        let weekly = OnboardingModel.money(Double(m.estimate.weekly))
+        guard let first = stores.first else { return "Built from this week’s deals near you · save ≈ \(weekly)/week" }
+        return stores.count > 1
+            ? "\(first) + \(stores.count - 1) more · save ≈ \(weekly)/week"
+            : "\(first) · save ≈ \(weekly)/week"
+    }
+
+    private var sheet: some View {
+        VStack(spacing: 0) {
+            Capsule().fill(OB.track).frame(width: 40, height: 5).padding(.top, 10)
+            OBArt.image("ob3_cart").resizable().scaledToFit().frame(width: 92, height: 92).padding(.top, 12)
+            Text("Your cheapest week is ready.")
+                .font(OB.font(26, 800)).tracking(-0.6).foregroundStyle(OB.ink)
+                .multilineTextAlignment(.center)
+                .padding(.top, 6)
+            Text(verbatim: storeLine)
+                .font(OB.font(14.5, 600)).foregroundStyle(OB.sub)
+                .multilineTextAlignment(.center)
+                .padding(.top, 8)
+            HStack(spacing: 6) {
+                Image(systemName: "checkmark").font(.system(size: 13, weight: .heavy))
+                Text("No payment due now").font(OB.font(14.5, 800))
+            }
+            .foregroundStyle(OB.green)
+            .padding(.top, 16)
+            OBPrimaryButton(title: "Try for Free", shine: true, loading: restoring) {
+                store.track("locked_try_free_tapped", [:])
+                m.go(.paywall)
+            }
+            .padding(.top, 12)
+            if let message {
+                Text(verbatim: message).font(OB.font(12.5, 600)).foregroundStyle(OB.redText)
+                    .multilineTextAlignment(.center).padding(.top, 10)
+            }
+            HStack(spacing: 6) {
+                Button("Already purchased?") { Task { await restore() } }
+                Text(verbatim: "·")
+                if let termsURL = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/") {
+                    Link("Terms", destination: termsURL)
+                }
+                Text(verbatim: "·")
+                Button("Privacy") { showPrivacy = true }
+            }
+            .buttonStyle(.plain)
+            .font(OB.font(12.5, 600))
+            .foregroundStyle(OB.faint)
+            .padding(.top, 14)
+        }
+        .padding(.horizontal, 24)
+        .padding(.bottom, 12)
+        .frame(maxWidth: .infinity)
+        .background(
+            OB.cream
+                .clipShape(UnevenRoundedRectangle(topLeadingRadius: 32, topTrailingRadius: 32))
+                .shadow(color: OB.ink.opacity(0.18), radius: 18, x: 0, y: -4)
+                .ignoresSafeArea(edges: .bottom)
+        )
+    }
+
+    private func restore() async {
+        restoring = true
+        defer { restoring = false }
+        message = nil
+        let ok = await store.subscription.restore(paywallVariant: "locked")
+        if store.isPremium {
+            m.go(store.data.account?.userId != nil ? .done : .account)
+        } else if ok {
+            message = "No active subscription found for this Apple ID."
+        } else {
+            message = "The restore didn’t go through. Please try again."
+        }
+    }
+}

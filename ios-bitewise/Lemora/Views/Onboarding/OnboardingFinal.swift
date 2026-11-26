@@ -5,11 +5,12 @@ import SwiftUI
 
 struct OBThanksScreen: View {
     @Environment(OnboardingModel.self) private var m
+    @Environment(\.requestReview) private var requestReview
 
     var body: some View {
         VStack(spacing: 0) {
             Spacer(minLength: 0)
-            ZestyMascot(mood: .love, size: 150, seedKey: "th")
+            OBArt.image("ob3_cheer").resizable().scaledToFit().frame(width: 150, height: 150)
             OBText("Thanks for trusting us.", 32, 800, tracking: -0.03, align: .center)
                 .padding(.top, 22)
                 .obIn(delay: 0.2, duration: 0.4)
@@ -34,6 +35,8 @@ struct OBThanksScreen: View {
         .padding(.top, 12)
         .padding(.bottom, 8)
         .background(OB.sun(rx: 1.1, ry: 0.6, cy: 0.34, stop: 0.62))
+        // v3: Apple's own review pop-up right away.
+        .onAppear { requestReview() }
     }
 }
 
@@ -52,8 +55,8 @@ struct OBNotifScreen: View {
                 HStack(alignment: .top, spacing: 12) {
                     OBText("Stay on track with Lemora notifications.", 30, 800, tracking: -0.03)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    ZestyMascot(mood: sad ? .sad : .talking, size: 64, seedKey: "nt")
-                        .id(sad ? "nts" : "nt")
+                    OBArt.image("ob3_wave").resizable().scaledToFit().frame(width: 64, height: 64)
+                        .opacity(sad ? 0.85 : 1)
                 }
                 OBText("Only useful ones: price drops on meals you like and your weekly picks.", 14, 500, color: OB.muted)
                     .lineSpacing(3)
@@ -166,8 +169,8 @@ struct OBGeneratingScreen: View {
             g.append(String(localized: "Finding stores near you"))
         }
         let budget = OnboardingModel.money(Double(a.budget))
-        g.append(a.noBudget ? String(localized: "No strict budget, optimizing for value") : String(localized: "Applying your \(budget)/week budget"))
-        g.append(String(localized: "Optimizing for \(m.strategyTitle)"))
+        g.append(a.cheapest == true ? String(localized: "Building the cheapest week possible") : String(localized: "Applying your \(budget)/week budget"))
+        g.append(a.household == 1 ? String(localized: "Sizing recipes for 1 person") : String(localized: "Sizing recipes for \(a.household) people"))
         return g
     }
 
@@ -189,7 +192,7 @@ struct OBGeneratingScreen: View {
                 }
                 .frame(width: 180, height: 180)
                 .padding(8)
-                Text(pct >= 100 ? "Your plan is ready!" : "Building your plan…")
+                Text(pct >= 100 ? "Your plan is ready!" : "Building your Lemora plan…")
                     .font(OB.font(22, 800)).tracking(-0.44).foregroundStyle(OB.ink)
                     .padding(.top, 18)
             }
@@ -279,7 +282,7 @@ struct OBSavingsScreen: View {
             Text(verbatim: estimateNote)
                 .font(OB.font(11.5, 500)).foregroundStyle(.white.opacity(0.6)).lineSpacing(2)
                 .padding(.top, 16)
-            Button { m.go(.reminder) } label: {
+            Button { m.go(.plan) } label: {
                 Text("CONTINUE").font(OB.font(17, 800)).foregroundStyle(OB.ink)
                     .frame(maxWidth: .infinity).padding(.vertical, 17)
                     .background(OB.lemon, in: .capsule)
@@ -868,7 +871,7 @@ struct OBPaywallScreen: View {
         .overlay(alignment: .topLeading) {
             OBBackButton(size: 34) {
                 store.track("paywall_dismissed", sub.analyticsProperties(plan: annual ? "annual" : "monthly", paywallVariant: paywallVariant))
-                m.go(.plan)
+                m.go(.locked)
             }
                 .padding(.top, 4)
                 .padding(.leading, 16)

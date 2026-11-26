@@ -176,17 +176,17 @@ extension OnboardingModel {
 
         switch authCtx {
         case .existing:
-            if let remote, remote.referral != nil {
+            if let remote, remote.referral != nil || remote.reachedPlan == true {
                 a = remote
                 doneMode = "back"
                 await upload(store, authState: "existing")
                 go(store.isPremium ? .done : .plan)
             } else {
                 authCtx = .new
-                go(.hear)
+                go(.zip)
             }
         case .new, .merge:
-            if let remote, remote.referral != nil, !isNew {
+            if let remote, remote.referral != nil || remote.reachedPlan == true, !isNew {
                 remoteAnswers = remote
                 withAnimation(.easeOut(duration: 0.25)) { showMerge = true }
             } else {
