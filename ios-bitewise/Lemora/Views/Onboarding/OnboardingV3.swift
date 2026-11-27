@@ -56,10 +56,14 @@ extension OnboardingModel {
         return out
     }
 
-    /// Preselects the main stores near the code (once per code), so most people just tap Continue.
+    /// Preselects the main stores near the code, so most people just tap Continue. If the live lookup was not back
+    /// yet, the regional list is used and replaced once, when the real stores arrive.
     func preselectNearbyStores() {
         let code = currentLocation?.postal ?? a.postal
-        guard a.stores.isEmpty || a.locMode != "v3:\(code)" else { return }
+        if !a.stores.isEmpty {
+            if a.locMode == "v3:\(code)" { return }
+            if a.locMode == "v3f:\(code)" && nearbyStores.isEmpty { return }
+        }
         let covered = nearbyStores.filter(\.covered).map(\.name)
         let names: [String]
         if !covered.isEmpty {
@@ -70,8 +74,43 @@ extension OnboardingModel {
             names = Array((currentLocation?.chains ?? []).prefix(7))
         }
         if !names.isEmpty { a.stores = names }
-        a.locMode = "v3:\(code)"
+        a.locMode = nearbyStores.isEmpty ? "v3f:\(code)" : "v3:\(code)"
     }
+
+    /// ZIP field: digits only for the US (5), letters and digits for Canada, written "A1A 1A1".
+    func setZipText(_ v: String) {
+        let raw = String(v.uppercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber) })
+        let cleaned: String
+        if a.country == "CA" {
+            let six = String(raw.prefix(6))
+            cleaned = six.count > 3 ? String(six.prefix(3)) + " " + String(six.dropFirst(3)) : six
+        } else {
+            cleaned = String(raw.filter(\.isNumber).prefix(5))
+        }
+        guard cleaned != a.postal else { return }
+        a.postal = cleaned
+        a.locMode = "manual"
+    }
+
+    #if DEBUG
+    /// CI screenshots: launch with `-LemoraOBScreen <name>` to open one onboarding screen with sample answers.
+    func applyScreenshotPreset(_ raw: String) {
+        var ans = OnboardingAnswers()
+        ans.household = 2
+        switch raw {
+        case "zip_us": ans.country = "US"; screen = .zip
+        case "zip_ca": ans.country = "CA"; screen = .zip
+        case "zip_ca_typed": ans.country = "CA"; ans.postal = "M4C 1B5"; screen = .zip
+        case "finding": ans.country = "CA"; ans.postal = "M4C1B5"; screen = .finding
+        case "kitchen": ans.pantry = ["olive_oil", "egg", "garlic", "rice"]; screen = .kitchen
+        case "kitchen_empty": screen = .kitchen
+        case "allergies": screen = .allergies
+        case "allergies_picked": ans.allergies = ["peanut"]; screen = .allergies
+        default: return
+        }
+        a = ans
+    }
+    #endif
 }
 
 // MARK: - ZIP / postal code
@@ -79,6 +118,9 @@ extension OnboardingModel {
 struct OB3ZipStep: View {
     @Environment(OnboardingModel.self) private var m
     @FocusState private var focused: Bool
+    /// A different example each time, never a real person's code we used in testing.
+    @State private var usSample = ["94110", "60614", "30309", "78701", "98103", "02139"].randomElement() ?? "94110"
+    @State private var caSample = ["M4C 1B5", "T2P 3G4", "V5K 0A1", "K2P 1L4", "R3C 4T3", "E1C 2Y7"].randomElement() ?? "M4C 1B5"
 
     var body: some View {
         let us = m.a.country != "CA"
@@ -90,11 +132,12 @@ struct OB3ZipStep: View {
             .padding(4)
             .background(OB.pill, in: .capsule)
 
-            TextField(us ? "10001" : "H1T 2N8", text: Binding(get: { m.a.postal }, set: { m.setPostal($0) }))
+            TextField(us ? usSample : caSample, text: Binding(get: { m.a.postal }, set: { m.setZipText($0) }))
                 .font(OB.font(40, 800))
                 .tracking(1.5)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(OB.ink)
+                // Canada needs letters AND digits (A1A 1A1), the US only digits.
                 .keyboardType(us ? .numberPad : .asciiCapable)
                 .textInputAutocapitalization(.characters)
                 .autocorrectionDisabled()
@@ -108,6 +151,8 @@ struct OB3ZipStep: View {
                     .strokeBorder(m.currentLocation != nil ? OB.green : OB.inputBorder, lineWidth: m.currentLocation != nil ? 2 : 1.5))
                 .shadow(color: OB.ink.opacity(0.05), radius: 6, x: 0, y: 3)
                 .accessibilityLabel(Text(us ? "ZIP code" : "Postal code"))
+                // A new field per country, so iOS swaps the keyboard (it never changes the type of an open keyboard).
+                .id(us ? "zip-us" : "zip-ca")
 
             if let loc = m.currentLocation {
                 Label {
@@ -124,10 +169,25 @@ struct OB3ZipStep: View {
         .padding(.top, 8)
         .animation(.easeInOut(duration: 0.2), value: m.currentLocation?.postal)
         .onAppear {
-            // USA by default in v3.
-            if m.a.postal.isEmpty && m.a.country == "AU" { m.setCountry("US") }
+            if m.a.country != "CA" && m.a.country != "US" { m.setCountry("US") }
             focused = true
+            prefetch()
         }
+        .onChange(of: m.a.country) { _, _ in
+            focused = false
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(120))
+                focused = true
+            }
+        }
+        // Starts the store lookup as soon as the code is complete, so "Finding stores" is quick.
+        .onChange(of: m.currentLocation?.postal) { _, _ in prefetch() }
+    }
+
+    private func prefetch() {
+        guard m.currentLocation != nil else { return }
+        let model = m
+        Task { @MainActor in await model.loadNearbyStores() }
     }
 
     private func countryButton(_ title: String, on: Bool, action: @escaping () -> Void) -> some View {
@@ -225,23 +285,24 @@ struct OB3FindingScreen: View {
         .accessibilityHidden(true)
     }
 
+    /// Under 5 seconds: the lookup already started on the ZIP screen. Pins pop for ~1.5 s, then it waits for the
+    /// stores at most until 3.8 s, then moves on (the regional list fills in if the lookup is still running).
     private func run() async {
         let model = m
+        let start = Date()
         Task { @MainActor in await model.loadNearbyStores() }
         for i in 1...spots.count {
-            try? await Task.sleep(for: .milliseconds(360))
+            try? await Task.sleep(for: .milliseconds(210))
             if Task.isCancelled { return }
-            withAnimation(.spring(response: 0.4, dampingFraction: 0.6)) { pins = i }
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { pins = i }
         }
-        // Wait for the lookup, but never more than 8 more seconds: the regional list is the fallback.
-        let deadline = Date().addingTimeInterval(8)
-        while model.nearbyLoading && Date() < deadline {
-            try? await Task.sleep(for: .milliseconds(150))
+        while model.nearbyLoading && Date().timeIntervalSince(start) < 3.8 {
+            try? await Task.sleep(for: .milliseconds(100))
             if Task.isCancelled { return }
         }
-        withAnimation(.easeInOut(duration: 0.25)) { done = true }
+        withAnimation(.easeInOut(duration: 0.2)) { done = true }
         model.preselectNearbyStores()
-        try? await Task.sleep(for: .milliseconds(800))
+        try? await Task.sleep(for: .milliseconds(450))
         if model.screen == .finding { model.go(.stores) }
     }
 }
@@ -416,22 +477,22 @@ struct OB3PeopleStep: View {
 // MARK: - What's already in your kitchen?
 
 enum OB3Kitchen {
-    struct Item: Identifiable { let id: String; let name: String; let price: Double }
+    struct Item: Identifiable { let id: String; let name: String; let emoji: String; let price: Double }
 
     /// Typical shelf prices, only used for the "you save by already having these" line.
     static let items: [Item] = [
-        .init(id: "olive_oil", name: "Olive oil", price: 8.99),
-        .init(id: "rice", name: "Rice", price: 4.49),
-        .init(id: "spaghetti", name: "Pasta", price: 2.29),
-        .init(id: "egg", name: "Eggs", price: 4.79),
-        .init(id: "butter", name: "Butter", price: 6.49),
-        .init(id: "flour", name: "Flour", price: 4.99),
-        .init(id: "milk", name: "Milk", price: 5.29),
-        .init(id: "garlic", name: "Garlic", price: 1.49),
-        .init(id: "onion", name: "Onions", price: 3.49),
-        .init(id: "soy_sauce", name: "Soy sauce", price: 3.99),
-        .init(id: "salt", name: "Salt", price: 4.00),
-        .init(id: "crushed_tomato", name: "Crushed tomatoes", price: 1.99),
+        .init(id: "olive_oil", name: "Olive oil", emoji: "🫒", price: 8.99),
+        .init(id: "rice", name: "Rice", emoji: "🍚", price: 4.49),
+        .init(id: "spaghetti", name: "Pasta", emoji: "🍝", price: 2.29),
+        .init(id: "egg", name: "Eggs", emoji: "🥚", price: 4.79),
+        .init(id: "butter", name: "Butter", emoji: "🧈", price: 6.49),
+        .init(id: "flour", name: "Flour", emoji: "🌾", price: 4.99),
+        .init(id: "milk", name: "Milk", emoji: "🥛", price: 5.29),
+        .init(id: "garlic", name: "Garlic", emoji: "🧄", price: 1.49),
+        .init(id: "onion", name: "Onions", emoji: "🧅", price: 3.49),
+        .init(id: "soy_sauce", name: "Soy sauce", emoji: "🥢", price: 3.99),
+        .init(id: "salt", name: "Salt", emoji: "🧂", price: 4.00),
+        .init(id: "crushed_tomato", name: "Crushed tomatoes", emoji: "🥫", price: 1.99),
     ]
 }
 
@@ -446,9 +507,10 @@ struct OB3KitchenStep: View {
                 let on = picked.contains(item.id)
                 Button { m.togglePantry(item.id) } label: {
                     VStack(spacing: 6) {
-                        OBArt.image("ob3_k_\(item.id)").resizable().scaledToFit()
-                            .frame(height: 64)
-                            .clipShape(.rect(cornerRadius: 10))
+                        Text(verbatim: item.emoji)
+                            .font(.system(size: 38))
+                            .frame(width: 64, height: 64)
+                            .background(on ? OB.sunSoft : OB.tileIcon, in: .circle)
                         Text(verbatim: item.name).font(OB.font(12.5, 700)).foregroundStyle(OB.ink)
                             .lineLimit(1).minimumScaleFactor(0.75)
                     }

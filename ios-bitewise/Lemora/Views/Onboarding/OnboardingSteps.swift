@@ -214,6 +214,7 @@ struct OBStepScreen: View {
         switch m.screen {
         case .zip: return "Find my stores"
         case .kitchen: return (m.a.pantry ?? []).isEmpty ? "I have none of these" : "Continue"
+        case .allergies: return !m.a.noAllergy && m.a.allergies.isEmpty ? "I have no allergies" : "Continue"
         case .dislikes: return m.a.dislikes.isEmpty ? "I eat everything" : "Continue"
         case .referral: return !codeTyped ? "Skip" : (codeApplied ? "Continue" : "Apply code")
         default: return "Continue"
@@ -221,6 +222,8 @@ struct OBStepScreen: View {
     }
 
     private func primary() {
+        // Nothing picked on allergies = "I have no allergies".
+        if m.screen == .allergies && !m.a.noAllergy && m.a.allergies.isEmpty { m.a.noAllergy = true }
         if m.screen == .referral && codeTyped && !codeApplied {
             if m.codeCheck == nil {
                 Task { @MainActor in

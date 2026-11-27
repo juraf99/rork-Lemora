@@ -150,6 +150,9 @@ final class OnboardingModel {
             // Signed in on a new phone: their answers may be saved online.
             needsRemoteAnswers = entry == .signedIn
         }
+        #if DEBUG
+        if let raw = UserDefaults.standard.string(forKey: "LemoraOBScreen") { applyScreenshotPreset(raw) }
+        #endif
     }
 
     /// Answers not on this device: load them from Supabase and show the plan.
@@ -230,7 +233,7 @@ final class OnboardingModel {
     /// Screens that need a real answer. Skip cannot pass them.
     var skipLocked: Bool {
         switch screen {
-        case .zip, .allergies, .stores: return !canContinue
+        case .zip, .stores: return !canContinue
         default: return false
         }
     }
@@ -257,7 +260,6 @@ final class OnboardingModel {
         case .location, .zip: currentLocation != nil
         case .stores: !a.stores.isEmpty
         case .hear: a.referral != nil
-        case .allergies: a.noAllergy || !a.allergies.isEmpty
         default: true
         }
     }
@@ -418,6 +420,7 @@ final class OnboardingModel {
     var nearbyStores: [NearbyStore] = []
     var nearbyPostal = ""
     var nearbyLoading = false
+    var nearbyLoadingCode = ""
 
     /// Grocery stores at this postal code or ZIP, from the server (Quebec flyers, Instacart elsewhere,
     /// Woolworths and Coles in Australia). The previous area's stores are cleared before the lookup, so a
@@ -426,10 +429,13 @@ final class OnboardingModel {
         guard let loc = currentLocation else { nearbyStores = []; nearbyPostal = ""; return }
         let code = loc.postal.filter { !$0.isWhitespace }
         guard code != nearbyPostal else { return }
+        // Already looking this code up (started on the ZIP screen): let that request finish.
+        if nearbyLoading && nearbyLoadingCode == code { return }
         nearbyStores = []
         nearbyPostal = ""
         nearbyLoading = true
-        defer { nearbyLoading = false }
+        nearbyLoadingCode = code
+        defer { if nearbyLoadingCode == code { nearbyLoading = false } }
         guard let url = URL(string: "\(LemoraBackend.projectURL.absoluteString)/functions/v1/stores-near") else { return }
         struct Response: Decodable { let ok: Bool; let stores: [NearbyStore]? }
         // The first visit of an area is looked up live, which takes a few seconds: allow time, and retry once.
