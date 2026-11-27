@@ -194,7 +194,7 @@ struct OBStepScreen: View {
     private var meta: (title: String, sub: String) {
         switch m.screen {
         case .zip: return ("What’s your ZIP or postal code?", "I’ll find the grocery stores and this week’s deals near you.")
-        case .stores: return ("Your stores near you", "I picked the ones near you. Tap to change.")
+        case .stores: return ("Your stores near you", "")
         case .people: return ("How many are you cooking for?", "Counting you. I’ll size every recipe and your list.")
         case .kitchen: return ("What’s already in your kitchen?", "I won’t make you buy what you already have.")
         case .budget: return ("What do you want to spend?", "Per week, for your whole household.")
@@ -264,7 +264,7 @@ struct OBStepScreen: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 OBText(meta.title, 30, 800, tracking: -0.03)
-                OBText(meta.sub, 14, 500, color: OB.sub)
+                if !meta.sub.isEmpty { OBText(meta.sub, 14, 500, color: OB.sub) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 22)

@@ -101,6 +101,8 @@ extension OnboardingModel {
         case "zip_us": ans.country = "US"; screen = .zip
         case "zip_ca": ans.country = "CA"; screen = .zip
         case "zip_ca_typed": ans.country = "CA"; ans.postal = "M4C 1B5"; screen = .zip
+        case "zip_ca_1": ans.country = "CA"; ans.postal = "M"; screen = .zip
+        case "zip_ca_2": ans.country = "CA"; ans.postal = "M4"; screen = .zip
         case "finding": ans.country = "CA"; ans.postal = "M4C1B5"; screen = .finding
         case "kitchen": ans.pantry = ["olive_oil", "egg", "garlic", "rice"]; screen = .kitchen
         case "kitchen_empty": screen = .kitchen
@@ -124,7 +126,7 @@ struct OB3ZipStep: View {
 
     var body: some View {
         let us = m.a.country != "CA"
-        VStack(spacing: 18) {
+        VStack(spacing: 16) {
             HStack(spacing: 4) {
                 countryButton("🇺🇸 USA", on: us) { m.setCountry("US") }
                 countryButton("🇨🇦 Canada", on: !us) { m.setCountry("CA") }
@@ -132,27 +134,26 @@ struct OB3ZipStep: View {
             .padding(4)
             .background(OB.pill, in: .capsule)
 
-            TextField(us ? usSample : caSample, text: Binding(get: { m.a.postal }, set: { m.setZipText($0) }))
-                .font(OB.font(40, 800))
-                .tracking(1.5)
-                .multilineTextAlignment(.center)
-                .foregroundStyle(OB.ink)
-                // Canada needs letters AND digits (A1A 1A1), the US only digits.
-                .keyboardType(us ? .numberPad : .asciiCapable)
-                .textInputAutocapitalization(.characters)
-                .autocorrectionDisabled()
-                .textContentType(.postalCode)
-                .focused($focused)
-                .submitLabel(.go)
-                .onSubmit { m.next() }
-                .frame(height: 86)
-                .background(.white, in: .rect(cornerRadius: 24))
-                .overlay(RoundedRectangle(cornerRadius: 24)
-                    .strokeBorder(m.currentLocation != nil ? OB.green : OB.inputBorder, lineWidth: m.currentLocation != nil ? 2 : 1.5))
-                .shadow(color: OB.ink.opacity(0.05), radius: 6, x: 0, y: 3)
-                .accessibilityLabel(Text(us ? "ZIP code" : "Postal code"))
-                // A new field per country, so iOS swaps the keyboard (it never changes the type of an open keyboard).
-                .id(us ? "zip-us" : "zip-ca")
+            if us {
+                // US: 5 digits, the system number pad (digits only).
+                TextField(usSample, text: Binding(get: { m.a.postal }, set: { m.setZipText($0) }))
+                    .font(OB.font(40, 800))
+                    .tracking(1.5)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(OB.ink)
+                    .keyboardType(.numberPad)
+                    .textContentType(.postalCode)
+                    .focused($focused)
+                    .frame(height: 86)
+                    .background(.white, in: .rect(cornerRadius: 24))
+                    .overlay(RoundedRectangle(cornerRadius: 24)
+                        .strokeBorder(m.currentLocation != nil ? OB.green : OB.inputBorder, lineWidth: m.currentLocation != nil ? 2 : 1.5))
+                    .shadow(color: OB.ink.opacity(0.05), radius: 6, x: 0, y: 3)
+                    .accessibilityLabel(Text("ZIP code"))
+            } else {
+                // Canada: our own keypad, so a wrong character can never be typed.
+                OB3PostalCodeEntry(sample: caSample)
+            }
 
             if let loc = m.currentLocation {
                 Label {
@@ -166,17 +167,19 @@ struct OB3ZipStep: View {
                 .task(id: loc.postal) { await m.lookupCity() }
             }
         }
-        .padding(.top, 8)
+        .padding(.top, 4)
         .animation(.easeInOut(duration: 0.2), value: m.currentLocation?.postal)
+        .animation(.easeInOut(duration: 0.2), value: us)
         .onAppear {
             if m.a.country != "CA" && m.a.country != "US" { m.setCountry("US") }
-            focused = true
+            focused = us
             prefetch()
         }
-        .onChange(of: m.a.country) { _, _ in
+        .onChange(of: m.a.country) { _, country in
             focused = false
+            guard country != "CA" else { return }
             Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(120))
+                try? await Task.sleep(for: .milliseconds(150))
                 focused = true
             }
         }
@@ -201,6 +204,120 @@ struct OB3ZipStep: View {
         }
         .buttonStyle(OBPress())
         .animation(.easeInOut(duration: 0.2), value: on)
+    }
+}
+
+/// Canadian postal code: six boxes (A1A 1A1) and a keypad that only offers what fits the next box.
+/// Letter boxes show only the letters Canada Post uses (never D, F, I, O, Q, U; W and Z never start a code),
+/// number boxes show 0-9. No wrong character can be typed, so there is no error to show.
+struct OB3PostalCodeEntry: View {
+    @Environment(OnboardingModel.self) private var m
+    let sample: String
+
+    static let letters: [Character] = Array("ABCEGHJKLMNPRSTVWXYZ")
+    static let firstLetters: [Character] = Array("ABCEGHJKLMNPRSTVXY")
+    private static let digits: [Character] = Array("123456789")
+
+    private var raw: [Character] { Array(m.a.postal.filter { !$0.isWhitespace }) }
+
+    var body: some View {
+        let chars = raw
+        let next = chars.count
+        let hint = Array(sample.filter { !$0.isWhitespace })
+        VStack(spacing: 12) {
+            HStack(spacing: 6) {
+                ForEach(0..<6, id: \.self) { i in
+                    box(i, chars: chars, hint: hint, active: i == next)
+                    if i == 2 { Color.clear.frame(width: 8, height: 1) }
+                }
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text("Postal code"))
+            .accessibilityValue(Text(verbatim: m.a.postal))
+
+            Text(verbatim: next >= 6 ? "All set" : (next % 2 == 0 ? "Letter" : "Number"))
+                .font(OB.font(12, 800))
+                .tracking(0.6)
+                .foregroundStyle(next >= 6 ? OB.green : OB.sub)
+                .textCase(.uppercase)
+
+            keypad(next: next)
+                .frame(height: 216, alignment: .top)
+        }
+        .sensoryFeedback(.selection, trigger: m.a.postal)
+    }
+
+    private func box(_ i: Int, chars: [Character], hint: [Character], active: Bool) -> some View {
+        let filled = i < chars.count
+        let done = chars.count >= 6
+        let text = filled ? String(chars[i]) : (i < hint.count ? String(hint[i]) : "")
+        let border: Color = active ? OB.lemon : (done ? OB.green : OB.inputBorder)
+        return Text(verbatim: text)
+            .font(OB.font(30, 800))
+            .foregroundStyle(filled ? OB.ink : OB.ink.opacity(0.16))
+            .frame(maxWidth: .infinity)
+            .frame(height: 62)
+            .background(.white, in: .rect(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(border, lineWidth: active ? 2.5 : 1.5))
+            .shadow(color: OB.ink.opacity(0.05), radius: 4, x: 0, y: 2)
+            .animation(.easeInOut(duration: 0.15), value: active)
+    }
+
+    @ViewBuilder private func keypad(next: Int) -> some View {
+        if next < 6 && next % 2 == 0 {
+            let keys = next == 0 ? Self.firstLetters : Self.letters
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 7), spacing: 8) {
+                ForEach(keys, id: \.self) { c in key(String(c), height: 48) { type(c) } }
+                backKey(height: 48)
+            }
+        } else {
+            let off = next >= 6
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+                ForEach(Self.digits, id: \.self) { d in key(String(d), height: 46, disabled: off) { type(d) } }
+                Color.clear.frame(height: 46)
+                key("0", height: 46, disabled: off) { type("0") }
+                backKey(height: 46)
+            }
+        }
+    }
+
+    private func key(_ t: String, height: CGFloat, disabled: Bool = false, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(verbatim: t)
+                .font(OB.font(21, 800))
+                .foregroundStyle(OB.ink)
+                .frame(maxWidth: .infinity)
+                .frame(height: height)
+                .background(.white, in: .rect(cornerRadius: 12))
+                .shadow(color: OB.ink.opacity(0.07), radius: 2, x: 0, y: 1)
+        }
+        .buttonStyle(OBPress())
+        .disabled(disabled)
+        .opacity(disabled ? 0.35 : 1)
+    }
+
+    private func backKey(height: CGFloat) -> some View {
+        Button { erase() } label: {
+            Image(systemName: "delete.left")
+                .font(.system(size: 18, weight: .bold))
+                .foregroundStyle(OB.ink)
+                .frame(maxWidth: .infinity)
+                .frame(height: height)
+                .background(OB.pill, in: .rect(cornerRadius: 12))
+        }
+        .buttonStyle(OBPress())
+        .disabled(raw.isEmpty)
+        .opacity(raw.isEmpty ? 0.4 : 1)
+        .accessibilityLabel(Text("Delete"))
+    }
+
+    private func type(_ c: Character) {
+        guard raw.count < 6 else { return }
+        m.setZipText(String(raw) + String(c))
+    }
+
+    private func erase() {
+        m.setZipText(String(raw.dropLast()))
     }
 }
 
@@ -311,7 +428,6 @@ struct OB3FindingScreen: View {
 
 struct OB3StoreLogo: View {
     let name: String
-    let logo: String?
 
     static func localLogo(_ name: String) -> String? {
         let n = name.lowercased().folding(options: .diacriticInsensitive, locale: nil)
@@ -324,30 +440,27 @@ struct OB3StoreLogo: View {
         return nil
     }
 
+    /// The store's own colour for its name, or ink when that colour is too pale to read on white.
+    static func nameColor(_ name: String) -> Color {
+        guard let hex = OBData.brand[name]?.0 else { return OB.ink }
+        let r = Double((hex >> 16) & 0xFF), g = Double((hex >> 8) & 0xFF), b = Double(hex & 0xFF)
+        let luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255
+        return luminance > 0.72 ? OB.ink : Color(hex: hex)
+    }
+
     var body: some View {
         if let local = Self.localLogo(name) {
             OBArt.image(local).resizable().scaledToFit()
-        } else if let logo, let url = URL(string: logo) {
-            AsyncImage(url: url) { phase in
-                if let image = phase.image {
-                    image.resizable().scaledToFit()
-                } else {
-                    initials
-                }
-            }
         } else {
-            initials
+            // No clean logo bundled: the name itself, big, in the store's colour (no small dark squares).
+            Text(verbatim: name)
+                .font(OB.font(22, 800))
+                .tracking(-0.4)
+                .foregroundStyle(Self.nameColor(name))
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.6)
         }
-    }
-
-    private var initials: some View {
-        let b = OBData.brand[name]
-        return Text(verbatim: OBCatalog.initials(name))
-            .font(OB.font(15, 800))
-            .foregroundStyle(Color(hex: b?.1 ?? 0xFFFFFF))
-            .lineLimit(1).minimumScaleFactor(0.7)
-            .frame(width: 46, height: 46)
-            .background(Color(hex: b?.0 ?? 0x2F9E4F), in: .circle)
     }
 }
 
@@ -388,13 +501,16 @@ struct OB3StoresStep: View {
 
     private func tile(_ name: String, _ logo: String?) -> some View {
         let on = m.isStorePicked(name)
+        let hasLogo = OB3StoreLogo.localLogo(name) != nil
         return Button { m.toggleStore(name) } label: {
             VStack(spacing: 8) {
-                OB3StoreLogo(name: name, logo: logo)
+                OB3StoreLogo(name: name)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 46)
-                Text(verbatim: name).font(OB.font(13, 700)).foregroundStyle(OB.ink)
-                    .lineLimit(1).minimumScaleFactor(0.75)
+                    .frame(height: hasLogo ? 46 : 64)
+                if hasLogo {
+                    Text(verbatim: name).font(OB.font(13, 700)).foregroundStyle(OB.ink)
+                        .lineLimit(1).minimumScaleFactor(0.75)
+                }
             }
             .padding(.horizontal, 14)
             .frame(maxWidth: .infinity)

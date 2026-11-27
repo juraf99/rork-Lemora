@@ -14,6 +14,8 @@ struct LemoraApp: App {
         Clerk.configure(publishableKey: "pk_live_Y2xlcmsubGVtb3JhYXBwLmNvbSQ")
         // Superwall draws the paywalls and hands every purchase to RevenueCat,
         // so it is configured first, with RevenueCat as its purchase controller.
+        // CI screenshots (Debug only) skip the purchase SDKs: the simulator has no Apple Account and would ask for one.
+        guard !Self.screenshotMode else { return }
         SuperwallService.configure()
         // RevenueCat handles purchases, restores and the `lemora_pro` entitlement.
         Purchases.configure(
@@ -23,6 +25,14 @@ struct LemoraApp: App {
         )
         // Needs RevenueCat configured: mirrors its entitlements into Superwall.
         SuperwallService.startSyncing()
+    }
+
+    private static var screenshotMode: Bool {
+        #if DEBUG
+        return UserDefaults.standard.string(forKey: "LemoraOBScreen") != nil
+        #else
+        return false
+        #endif
     }
 
     var body: some Scene {

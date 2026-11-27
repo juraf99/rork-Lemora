@@ -99,6 +99,7 @@ final class SubscriptionService {
     }
 
     func start() async {
+        guard Purchases.isConfigured else { return }
         SuperwallService.attach(self)
         if updatesTask == nil {
             updatesTask = Task { [weak self] in
