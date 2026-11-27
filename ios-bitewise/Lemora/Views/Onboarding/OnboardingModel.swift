@@ -133,16 +133,22 @@ final class OnboardingModel {
             .flatMap { try? JSONDecoder().decode(OnboardingAnswers.self, from: $0) }
         let lastScreen = UserDefaults.standard.string(forKey: Self.screenKey).flatMap { Screen(rawValue: $0) }
         let answeredAll = saved != nil && (saved?.reachedPlan == true || lastScreen.map { Self.afterQuestions.contains($0) } == true)
+        // Reached the "Try for Free" screen once = it is the only way in until they pay.
+        let reachedGate = saved?.reachedPlan == true
 
         if entry == .lapsed {
             a = saved ?? OnboardingAnswers()
             paywallOnly = true
             screen = .locked
             needsRemoteAnswers = !answeredAll
-        } else if answeredAll, let saved {
+        } else if reachedGate, let saved {
             a = saved
-            // v3: the app stays locked on this screen until they start the trial.
+            // v3: once they reached "Try for Free", the app stays locked on that screen until they pay.
             screen = .locked
+        } else if let saved, let last = lastScreen, Self.resumable.contains(last) {
+            // Left in the middle of onboarding: back exactly where they were, with their answers.
+            a = saved
+            screen = last
         } else {
             // Fresh answers in memory; the old partial ones get overwritten as soon as they answer.
             a = OnboardingAnswers()
@@ -153,7 +159,13 @@ final class OnboardingModel {
         #if DEBUG
         if let raw = UserDefaults.standard.string(forKey: "LemoraOBScreen") { applyScreenshotPreset(raw) }
         #endif
+        if screen == .savings { startCount() }
     }
+
+    /// Screens a relaunch can reopen as they were. Sign-in, account and payment screens are not among them.
+    private static let resumable: Set<Screen> = [.zip, .finding, .stores, .people, .kitchen, .budget, .goal, .diet,
+                                                 .allergies, .dislikes, .referral, .thanks, .notif, .generating,
+                                                 .savings, .plan]
 
     /// Answers not on this device: load them from Supabase and show the plan.
     func restoreRemoteAnswersIfNeeded() async {
@@ -202,7 +214,7 @@ final class OnboardingModel {
         aQuery = ""
         iQuery = ""
         errorText = nil
-        if s == .plan || s == .locked { a.reachedPlan = true }
+        if s == .locked { a.reachedPlan = true }
         if s == .generating { startGen() }
         if s == .savings { startCount() }
     }

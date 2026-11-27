@@ -498,6 +498,7 @@ struct OB3FindingScreen: View {
 
 struct OB3StoreLogo: View {
     let name: String
+    var apiLogo: String? = nil
 
     /// The six logos picked by hand for the mockup.
     static func localLogo(_ name: String) -> String? {
@@ -521,16 +522,28 @@ struct OB3StoreLogo: View {
     var body: some View {
         if let image = Self.logo(name) {
             Image(uiImage: image).resizable().scaledToFit()
+        } else if let apiLogo, let url = URL(string: apiLogo) {
+            // Not bundled yet: the logo the stores service sends, as a rounded icon.
+            AsyncImage(url: url) { phase in
+                if let image = phase.image {
+                    image.resizable().scaledToFit().clipShape(.rect(cornerRadius: 12))
+                } else {
+                    initials
+                }
+            }
         } else {
-            // No logo yet: the store's initials in its colour.
-            let b = OBData.brand[name]
-            Text(verbatim: OBCatalog.initials(name))
-                .font(OB.font(16, 800))
-                .foregroundStyle(Color(hex: b?.1 ?? 0xFFFFFF))
-                .lineLimit(1).minimumScaleFactor(0.7)
-                .frame(width: 46, height: 46)
-                .background(Color(hex: b?.0 ?? 0x2F9E4F), in: .circle)
+            initials
         }
+    }
+
+    private var initials: some View {
+        let b = OBData.brand[name]
+        return Text(verbatim: OBCatalog.initials(name))
+            .font(OB.font(18, 800))
+            .foregroundStyle(Color(hex: b?.1 ?? 0xFFFFFF))
+            .lineLimit(1).minimumScaleFactor(0.7)
+            .frame(width: 52, height: 52)
+            .background(Color(hex: b?.0 ?? 0x2F9E4F), in: .circle)
     }
 }
 
@@ -616,17 +629,17 @@ struct OB3StoresStep: View {
     private func tile(_ name: String, _ logo: String?) -> some View {
         let on = m.isStorePicked(name)
         return Button { m.toggleStore(name) } label: {
-            VStack(spacing: 10) {
-                // The store's logo first, at a calm size, with its name underneath.
-                OB3StoreLogo(name: name)
-                    .frame(maxWidth: 112, maxHeight: 42)
-                    .frame(height: 46)
-                Text(verbatim: name).font(OB.font(13, 700)).foregroundStyle(OB.ink)
+            VStack(spacing: 8) {
+                // The store's logo, big and centred, with its name smaller underneath.
+                OB3StoreLogo(name: name, apiLogo: logo)
+                    .frame(maxWidth: 124, maxHeight: 58)
+                    .frame(height: 62)
+                Text(verbatim: name).font(OB.font(12.5, 700)).foregroundStyle(OB.ink)
                     .lineLimit(1).minimumScaleFactor(0.75)
             }
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 12)
             .frame(maxWidth: .infinity)
-            .frame(height: 108)
+            .frame(height: 118)
             .overlay(alignment: .topTrailing) { OBCheck(on: on, size: 22).padding(8) }
             .obCard(on)
         }
@@ -643,7 +656,7 @@ struct OB3StoresStep: View {
                 }
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 108)
+            .frame(height: 118)
             .background(Color.white.opacity(0.6), in: .rect(cornerRadius: 22))
             .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(OB.border, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])))
         }
