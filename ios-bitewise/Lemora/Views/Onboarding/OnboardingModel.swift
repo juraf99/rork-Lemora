@@ -421,6 +421,8 @@ final class OnboardingModel {
     var nearbyPostal = ""
     var nearbyLoading = false
     var nearbyLoadingCode = ""
+    /// ZIP screen: Lemora's own code keyboard is open.
+    var zipKeyboard = false
 
     /// Grocery stores at this postal code or ZIP, from the server (Quebec flyers, Instacart elsewhere,
     /// Woolworths and Coles in Australia). The previous area's stores are cleared before the lookup, so a

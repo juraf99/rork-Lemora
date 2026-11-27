@@ -329,6 +329,14 @@ struct OBStepScreen: View {
         .padding(.bottom, 8)
         .background(OB.cream.ignoresSafeArea())
         .animation(.easeInOut(duration: 0.25), value: pantry.isEmpty)
+        // ZIP screen: Lemora's own keyboard slides up from the bottom, like the iPhone's.
+        .overlay(alignment: .bottom) {
+            if m.screen == .zip && m.zipKeyboard {
+                OB3CodeKeyboard()
+                    .transition(.move(edge: .bottom))
+            }
+        }
+        .animation(.spring(response: 0.32, dampingFraction: 0.9), value: m.zipKeyboard)
     }
 
     @ViewBuilder private var stepBody: some View {
