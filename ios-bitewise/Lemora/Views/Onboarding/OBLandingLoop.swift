@@ -21,11 +21,12 @@ struct OBLandingLoop: View {
     var body: some View {
         LoopingVideoView(resource: "lemora-onboarding-loop", fileExtension: "mp4", stillAt: reduceMotion ? 4.0 : nil)
             .aspectRatio(Self.aspectRatio, contentMode: .fit)
-            .mask(edgeFade)
+            // The edge fade is baked into the video itself: no mask over the live video layer (masks are drawn
+            // off screen every frame and could tear on some devices).
             .accessibilityHidden(true)
     }
 
-    /// Fades the four edges: a little at the top and sides, more at the bottom where the phone's shadow is cut.
+    /// Kept for reference: the same fade is now baked into the video file.
     private var edgeFade: some View {
         Rectangle()
             .fill(.black)
