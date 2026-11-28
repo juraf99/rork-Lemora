@@ -1,6 +1,6 @@
 name: Lemora fix
 
-# One-shot: notifications asked right before Try for Free, compile, then TestFlight.
+# One-shot: Thanks moved after Your Lemora plan, compile, then TestFlight.
 on:
   push:
     branches: [main]
@@ -28,10 +28,10 @@ jobs:
           sudo xcode-select -s "$XC"
           xcodebuild -version
 
-      - name: Notifications before Try for Free
+      - name: Thanks after the plan
         run: |
           set -e
-          echo 'H4sIAHBnCmsC/51TYW/TMBD9nl9x8z40EWkC4suUqSCKmIQ02kqMSQgQcuNzai2xI9shq6r8dy4trA0taMxfolzu3r33/HIOM+OVVDn3ymgH3CJwd4cCrCpWHpYoDZX8CmFZNtbSB3Zj10BVuLKIDFxODx2DNh649GipYcX1nWNJcA4zbAG1ACPB6KXhVihdZLDrgPErmDaq7GuwNo2FuuS6r37kP6i2bfh8WB+SpcIhlyRQVW2sB7d2wZvFAibAlHHjpfLYKofpNVbG8vRWYevS+QOdlAUCJaBQPpQxmFKQGmyjLAA6NcH0YM9AXoKjF1OjDuuYZOWmH5+wxsvxBYsSi1yE0XZKSXBJbhrtQ8KL4GwCL7KeWIL3/RqWZWitsVm2kV0GXOcrUiFpQMDmcLIDryp0GWzo7Ut28fzbme3YbslvJqxlp+i0loSHjmiRfTmGD8KiS6itogWs14yCpmUUbPWzvS1XSvMyca2SnhpGcHDm04VVFbfraeO90aFXvsQM2Nv57Ob97NM7FsEGqqQwYaL7G4ugG8VbykOcNP1r/EpOUYqHKRwmL/mqn8ipQI2WNuqiJ3as/IMReEI534mhCBSWa/INXgPjZWlashBolUCtUHynW/ZYsT29P3YeWfFkYPLvmjsKvMf60b9qMiRWmpz8jk7YcPty78FocG/96QBLh7AJ4MTZ+fwL+qijI7j/xzwKi1TW+bgXrB+h+h88dxk9STMKfgLErqk7IgUAAA==' | base64 -d | gunzip > "$RUNNER_TEMP/edits.py"
+          echo 'H4sIAHFsCmsC/61TXU/bMBR9z684mIfGWkn38YKMugkmkCZtpdIYEtr24CbXrUVqd7azrKr63+ekBUKBMWnzQ+LcxOeec+7JPk5NAatgzcRKV2gzFTipdNnssLSVw6KUBgdv8Vn+jDXfbK+69YuZNNdteWSDVjqXQVvTFi7cEso6nDmiLNHzhXUBfumT4/EYQzBt/cFEB6q1p8FHmlsnB5eaaj84v6UzYElBClTokKo+bFn0YajuI7eVCcNXXCSIaxHxGtQXUEfw8cEuyKSLPsjktsEZsiqog0PGM0eySHl7Siv4rAVKIzDH3nADKxqWGf1qejIhyDnrhFiptYA0+SxKUvGzAqvu6TWCnpNHWksTsGpfrLnAKr78Kg5fft9za7bpe0OO1ewxhrWLpqQ+Mo0m55TeiOb8CAunYz/W+EFFPK14sh9nQCilD/hRkW/sR+pIRdqyjIIK4jC2xtRGdj44qaezgGDB7k96M4F2sCxLWsfZ3SA+RZwy87VWIbZlqWyMzGdUjJsgDIcIriK8Q9YGQyALbTA4/7uvp2TIxeiYaXtiM93XG3GPBuwhwzNt5C3D1mf00FmDwU5EpSNIf01FNC+Q68O1zkwohpbAuvFl2TfTxTo/GTs9l255UoVgTRp0KEmAvT8fXXwYfTllHCvMs6lNu8qw7j1B7FhFAmBXu3MQW/l9hBmZ+/y3tf/F0zTYDcXG9F0id3/6Q98v3/zB9CfNV9r5sJUQL5iUlXNxFPflwOfxZnZU3awu8d4z3Z/18d9IbNPe48lvEY5mj1QFAAA=' | base64 -d | gunzip > "$RUNNER_TEMP/edits.py"
           python3 "$RUNNER_TEMP/edits.py"
 
       - name: Integration check
@@ -70,10 +70,10 @@ jobs:
           git add -A
           git status --short | head -40 | tee -a "$GITHUB_STEP_SUMMARY"
           git commit -F - <<'MSG' 2>&1 | tail -4 | tee -a "$GITHUB_STEP_SUMMARY"
-          Onboarding: ask for notifications right before Try for Free
+          Onboarding: Thanks after Your Lemora plan
 
-          New end of the onboarding (iPhone and iPad): Thanks -> Building your plan -> Savings -> Your plan ->
-          Notifications -> the blurred "Try for Free" screen. Thanks no longer goes to Notifications.
+          New end of the onboarding (iPhone and iPad): referral code -> Building your Lemora plan -> Savings ->
+          Your Lemora plan -> Thanks for trusting us -> Notifications -> the blurred "Try for Free" screen.
 
           Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
           Claude-Session: https://claude.ai/code/session_01CypvgKAfiA5Y6HQUTqZoSF
