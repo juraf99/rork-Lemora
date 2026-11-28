@@ -71,7 +71,8 @@ final class OnboardingModel {
 
     /// Allergies and disliked foods share one screen. Budget and shopping strategy share another.
     /// v3 order. `.finding` plays between the ZIP and the stores.
-    static let steps: [Screen] = [.zip, .stores, .people, .kitchen, .budget, .goal, .diet, .allergies, .dislikes, .referral]
+    /// The referral code is asked after "Your Lemora plan" (see next/back/skip).
+    static let steps: [Screen] = [.zip, .stores, .people, .kitchen, .budget, .goal, .diet, .allergies, .dislikes]
     private static let storageKey = "lemora-onboarding-v2"
     private static let screenKey = "lemora-onboarding-v2-screen"
 
@@ -220,6 +221,8 @@ final class OnboardingModel {
     }
 
     func next() {
+        // Referral code (after "Your Lemora plan") -> Thanks.
+        if screen == .referral { go(.thanks); return }
         guard let i = stepIndex else { return }
         if !canContinue {
             let t = Date().addingTimeInterval(2)
@@ -237,6 +240,7 @@ final class OnboardingModel {
     }
 
     func back() {
+        if screen == .referral { go(.plan); return }
         guard let i = stepIndex else { return }
         let steps = flow
         go(i > 0 ? steps[i - 1] : .landing)
@@ -260,6 +264,7 @@ final class OnboardingModel {
             }
             return
         }
+        if screen == .referral { go(.thanks); return }
         guard let i = stepIndex else { return }
         let steps = flow
         go(i < steps.count - 1 ? steps[i + 1] : (a.reachedPlan == true ? .plan : .generating))

@@ -237,7 +237,8 @@ struct OBStepScreen: View {
     }
 
     var body: some View {
-        let idx = m.stepIndex ?? 0
+        // The referral code comes after the plan: the bar shows full.
+        let idx = m.stepIndex ?? (m.screen == .referral ? max(0, m.flow.count - 1) : 0)
         let nudging = m.nudgeUntil > Date()
         let pantry = m.a.pantry ?? []
         VStack(spacing: 0) {
