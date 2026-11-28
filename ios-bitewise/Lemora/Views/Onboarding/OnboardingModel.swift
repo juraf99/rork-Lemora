@@ -236,7 +236,7 @@ final class OnboardingModel {
         if screen == .weightAsk && a.hasTargetWeight == nil { a.hasTargetWeight = true }
         if screen == .zip { go(.finding); return }
         let steps = flow
-        go(i < steps.count - 1 ? steps[i + 1] : (a.reachedPlan == true ? .plan : .generating))
+        go(i < steps.count - 1 ? steps[i + 1] : (a.reachedPlan == true ? .plan : .savings))
     }
 
     func back() {
@@ -267,7 +267,7 @@ final class OnboardingModel {
         if screen == .referral { go(.thanks); return }
         guard let i = stepIndex else { return }
         let steps = flow
-        go(i < steps.count - 1 ? steps[i + 1] : (a.reachedPlan == true ? .plan : .generating))
+        go(i < steps.count - 1 ? steps[i + 1] : (a.reachedPlan == true ? .plan : .savings))
     }
 
     func setHasTargetWeight(_ value: Bool) { a.hasTargetWeight = value; react() }

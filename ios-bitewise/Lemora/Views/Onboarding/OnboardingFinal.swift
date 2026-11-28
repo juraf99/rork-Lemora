@@ -215,7 +215,8 @@ struct OBGeneratingScreen: View {
             }
             .padding(.top, 22)
             Spacer(minLength: 0)
-            Button { m.go(.savings) } label: {
+            // Building your Lemora plan -> Your Lemora plan.
+            Button { m.go(.plan) } label: {
                 Text("SEE MY RESULTS").font(OB.font(17, 800))
                     .foregroundStyle(pct >= 100 ? OB.ink : OB.disabledText)
                     .frame(maxWidth: .infinity).padding(.vertical, 17)
@@ -283,7 +284,8 @@ struct OBSavingsScreen: View {
             Text(verbatim: estimateNote)
                 .font(OB.font(11.5, 500)).foregroundStyle(.white.opacity(0.6)).lineSpacing(2)
                 .padding(.top, 16)
-            Button { m.go(.plan) } label: {
+            // Savings -> Building your Lemora plan.
+            Button { m.go(.generating) } label: {
                 Text("CONTINUE").font(OB.font(17, 800)).foregroundStyle(OB.ink)
                     .frame(maxWidth: .infinity).padding(.vertical, 17)
                     .background(OB.lemon, in: .capsule)
