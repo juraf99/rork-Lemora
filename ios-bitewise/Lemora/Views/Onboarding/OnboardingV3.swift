@@ -902,8 +902,8 @@ struct OB3PlanScreen: View {
                 if store.isPremium {
                     m.go(store.data.account?.userId != nil ? .done : .account)
                 } else {
-                    // Notifications first, then the blurred "Try for Free" screen.
-                    m.go(.notif)
+                    // Thanks, then Notifications, then the blurred "Try for Free" screen.
+                    m.go(.thanks)
                 }
             }
             .padding(.horizontal, 24)

@@ -29,8 +29,8 @@ struct OBThanksScreen: View {
             .padding(.top, 22)
             .obIn(delay: 0.35, duration: 0.4)
             Spacer(minLength: 0)
-            // Notifications are asked later, right before "Try for Free".
-            OBPrimaryButton(title: "CONTINUE") { m.go(.generating) }
+            // After "Your Lemora plan": Thanks, then Notifications, then "Try for Free".
+            OBPrimaryButton(title: "CONTINUE") { m.go(.notif) }
         }
         .padding(.horizontal, 24)
         .padding(.top, 12)
