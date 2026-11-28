@@ -824,10 +824,13 @@ struct OB3BudgetStep: View {
 struct OB3PlanScreen: View {
     @Environment(OnboardingModel.self) private var m
     @Environment(AppStore.self) private var store
+    @State private var selected: ScoredRecipe?
+    @State private var showAll = false
 
     var body: some View {
         let est = m.estimate
-        let picks = Array(store.planPreview(for: m.makeProfile(base: store.data.profile)).matches.prefix(5))
+        // The 15 recipes that fit this person best (goals, diet, allergies, dislikes, stores, budget).
+        let picks = Array(store.planPreview(for: m.makeProfile(base: store.data.profile)).matches.prefix(15))
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -849,7 +852,15 @@ struct OB3PlanScreen: View {
                     .padding(.top, 18)
 
                     if !picks.isEmpty {
-                        Text("Your first recipes").font(OB.font(18, 800)).foregroundStyle(OB.ink).padding(.top, 24)
+                        HStack(alignment: .firstTextBaseline) {
+                            Text("Your recipes this week").font(OB.font(18, 800)).foregroundStyle(OB.ink)
+                            Spacer()
+                            Button { showAll = true } label: {
+                                Text(verbatim: "See all \(picks.count) →").font(OB.font(14, 800)).foregroundStyle(OB.green)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        .padding(.top, 24)
                         ScrollView(.horizontal) {
                             LazyHStack(spacing: 12) {
                                 ForEach(picks, id: \.id) { p in
@@ -867,6 +878,8 @@ struct OB3PlanScreen: View {
                                     .background(.white)
                                     .clipShape(.rect(cornerRadius: 22))
                                     .shadow(color: OB.ink.opacity(0.07), radius: 6, x: 0, y: 3)
+                                    .contentShape(.rect(cornerRadius: 22))
+                                    .onTapGesture { selected = p }
                                 }
                             }
                             .scrollTargetLayout()
@@ -911,6 +924,8 @@ struct OB3PlanScreen: View {
         }
         .padding(.bottom, 8)
         .background(OB.cream.ignoresSafeArea())
+        .sheet(item: $selected) { OB3RecipeDetail(pick: $0) }
+        .sheet(isPresented: $showAll) { OB3AllRecipes(picks: picks) }
     }
 
     private var choices: [String] {
@@ -1065,5 +1080,164 @@ struct OB3LockedScreen: View {
         } else {
             message = "The restore didn’t go through. Please try again."
         }
+    }
+}
+
+// MARK: - Your Lemora plan: the 15 recipes picked for this week
+
+/// One of the plan's recipes: photo, stats, ingredients and steps. Read-only (opened from the onboarding plan).
+struct OB3RecipeDetail: View {
+    let pick: ScoredRecipe
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        let r = pick.recipe
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                Color(hex: 0xEFE6D2)
+                    .frame(height: 280)
+                    .overlay { FoodImage(name: r.imageName, height: 280, radius: 0).allowsHitTesting(false) }
+                    .clipped()
+                VStack(alignment: .leading, spacing: 16) {
+                    Text(r.title).font(OB.font(26, 800)).tracking(-0.5).foregroundStyle(OB.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !r.summary.isEmpty {
+                        Text(r.summary).font(OB.font(14, 500)).foregroundStyle(OB.sub)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+                        stat("⏱", "\(r.totalMinutes) min", "Total time")
+                        stat("🍽️", "\(r.servings)", "Servings")
+                        stat("💵", Money.format(pick.price.perServing), "Per serving")
+                        stat("🔥", r.nutrition.calories.map { "\($0)" } ?? "—", "Calories")
+                        stat("💪", r.nutrition.protein.map { "\($0) g" } ?? "—", "Protein")
+                        stat("🎯", "\(pick.matchPercent)%", "Match for you")
+                    }
+                    if pick.price.savings > 0.01 {
+                        Label {
+                            Text(verbatim: "Save \(Money.format(pick.price.savings)) with this week's deals")
+                        } icon: {
+                            Image(systemName: "tag.fill")
+                        }
+                        .font(OB.font(14, 800))
+                        .foregroundStyle(OB.mintText)
+                        .padding(.horizontal, 14).padding(.vertical, 10)
+                        .background(OB.mint, in: .capsule)
+                    }
+
+                    Text("Ingredients").font(OB.font(19, 800)).foregroundStyle(OB.ink).padding(.top, 6)
+                    VStack(alignment: .leading, spacing: 10) {
+                        ForEach(Array(r.ingredients.enumerated()), id: \.offset) { _, ing in
+                            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                                Circle().fill(OB.lemon).frame(width: 7, height: 7)
+                                Text(verbatim: ing.rawText).font(OB.font(15, 600)).foregroundStyle(OB.ink)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                    }
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(.white, in: .rect(cornerRadius: 20))
+
+                    if !r.steps.isEmpty {
+                        Text("Steps").font(OB.font(19, 800)).foregroundStyle(OB.ink).padding(.top, 6)
+                        VStack(alignment: .leading, spacing: 14) {
+                            ForEach(Array(r.steps.enumerated()), id: \.offset) { i, step in
+                                HStack(alignment: .top, spacing: 12) {
+                                    Text(verbatim: "\(i + 1)")
+                                        .font(OB.font(13, 800)).foregroundStyle(OB.ink)
+                                        .frame(width: 26, height: 26).background(OB.lemon, in: .circle)
+                                    Text(verbatim: step).font(OB.font(15, 500)).foregroundStyle(OB.ink)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
+                        }
+                        .padding(16)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(.white, in: .rect(cornerRadius: 20))
+                    }
+                }
+                .padding(20)
+                .padding(.bottom, 20)
+            }
+        }
+        .ignoresSafeArea(edges: .top)
+        .background(OB.cream.ignoresSafeArea())
+        .overlay(alignment: .topTrailing) {
+            Button { dismiss() } label: {
+                Image(systemName: "xmark").font(.system(size: 15, weight: .bold)).foregroundStyle(OB.ink)
+                    .frame(width: 36, height: 36).background(.white.opacity(0.92), in: .circle)
+            }
+            .buttonStyle(OBPress())
+            .padding(16)
+            .accessibilityLabel(Text("Close"))
+        }
+    }
+
+    private func stat(_ icon: String, _ value: String, _ label: String) -> some View {
+        VStack(spacing: 3) {
+            Text(verbatim: icon).font(.system(size: 18))
+            Text(verbatim: value).font(OB.font(16, 800)).foregroundStyle(OB.ink).lineLimit(1).minimumScaleFactor(0.7)
+            Text(verbatim: label).font(OB.font(11, 600)).foregroundStyle(OB.sub).lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 12)
+        .background(.white, in: .rect(cornerRadius: 16))
+    }
+}
+
+/// "See all": the plan's recipes for this week (up to 15) in one scrolling list. Tap one to open it.
+struct OB3AllRecipes: View {
+    let picks: [ScoredRecipe]
+    @Environment(\.dismiss) private var dismiss
+    @State private var selected: ScoredRecipe?
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                LazyVStack(spacing: 12) {
+                    ForEach(picks, id: \.id) { p in
+                        Button { selected = p } label: { row(p) }
+                            .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 12)
+            }
+            .background(OB.cream.ignoresSafeArea())
+            .navigationTitle("This week's recipes")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Done") { dismiss() }.font(OB.font(16, 800)).foregroundStyle(OB.ink)
+                }
+            }
+            .sheet(item: $selected) { OB3RecipeDetail(pick: $0) }
+        }
+    }
+
+    private func row(_ p: ScoredRecipe) -> some View {
+        let r = p.recipe
+        return HStack(spacing: 14) {
+            Color(hex: 0xEFE6D2)
+                .frame(width: 96, height: 96)
+                .overlay { FoodImage(name: r.imageName, height: 96, radius: 0).allowsHitTesting(false) }
+                .clipShape(.rect(cornerRadius: 16))
+            VStack(alignment: .leading, spacing: 5) {
+                Text(r.title).font(OB.font(16, 800)).foregroundStyle(OB.ink).lineLimit(2)
+                Text(verbatim: "⏱ \(r.totalMinutes) min" + (r.nutrition.calories.map { " · \($0) kcal" } ?? ""))
+                    .font(OB.font(12.5, 600)).foregroundStyle(OB.sub)
+                HStack(spacing: 8) {
+                    Text(verbatim: "\(Money.format(p.price.perServing)) / serving").font(OB.font(13, 800)).foregroundStyle(OB.ink)
+                    Text(verbatim: "\(p.matchPercent)% match").font(OB.font(11.5, 800)).foregroundStyle(OB.mintText)
+                        .padding(.horizontal, 8).padding(.vertical, 3).background(OB.mint, in: .capsule)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold)).foregroundStyle(OB.faint)
+        }
+        .padding(12)
+        .background(.white, in: .rect(cornerRadius: 22))
+        .shadow(color: OB.ink.opacity(0.05), radius: 5, x: 0, y: 2)
     }
 }
