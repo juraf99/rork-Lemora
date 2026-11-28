@@ -72,7 +72,7 @@ final class OnboardingModel {
     /// Allergies and disliked foods share one screen. Budget and shopping strategy share another.
     /// v3 order. `.finding` plays between the ZIP and the stores.
     /// The referral code is asked after "Your Lemora plan" (see next/back/skip).
-    static let steps: [Screen] = [.zip, .stores, .people, .kitchen, .budget, .goal, .diet, .allergies, .dislikes]
+    static let steps: [Screen] = [.zip, .stores, .budget, .goal, .kitchen, .people, .diet, .allergies, .dislikes]
     private static let storageKey = "lemora-onboarding-v2"
     private static let screenKey = "lemora-onboarding-v2-screen"
 
