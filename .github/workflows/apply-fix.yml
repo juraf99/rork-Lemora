@@ -1,7 +1,6 @@
 name: Lemora fix
 
-# One-shot: merges the re-encoded welcome-screen video (edge fade baked in), removes the SwiftUI mask over the
-# video layer, COMPILES on a Mac, then pushes to main and starts a TestFlight build.
+# One-shot: notifications asked right before Try for Free, compile, then TestFlight.
 on:
   push:
     branches: [main]
@@ -29,19 +28,10 @@ jobs:
           sudo xcode-select -s "$XC"
           xcodebuild -version
 
-      - name: Merge the welcome-screen video branch
+      - name: Notifications before Try for Free
         run: |
           set -e
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch origin loop-fade-baked
-          git merge --no-edit origin/loop-fade-baked
-          git log --oneline -4
-
-      - name: Welcome-screen loop
-        run: |
-          set -e
-          echo 'H4sIAKNYCmsC/61UTW/TQBC9+1cMrqrYInFCywFZ5FAOCERQoxbCBanaeMfJqvaOtTuJCfx5Zu1+JYqgSOQU78y+efPmzZ7AN6wKqnHkC4dooSJqcuA1AuoVQqk0gvGwVLeowVimLrY1GmkIvv+6bk3JXz9Crfwt0BbdYw5UaiffgrAii1l0Ap8lydgVKKjMFuFiMe9SZvd5Dq1GJ8WoLOGOFArmDkqnagRlNRS0qTT4NbUCw+Ss8JNjssJIUjRuTYE+i0zdkGMgL1R3PrqYz2EKsSE/WhrG1ngcz7Amp8ZxtJBQSHgJ8RV62jhBGF/aJSmnhe+46hJH9HAyClJldfM6jkwpNbJG8TpbIXvzE5NFCm/h/OZ8MrmZTCZ5qJ/hD8NJnOfoHLk8DyL1uvZSSfOWGGp0KzlLAgyc6jSG0yPoaTR/JLww2O6RvXw3E0Hk3yxw9GE+ceTlAjVok/kQ0BYU4tN4w+XoTZxmDpVO0ohE2CkMBgN48suUb7DgK8WGkmusyqcHQxmHZbT8mTTmkJWG02jvdvBFEuz0Xtx0EFOF6OzN0lSGdx+M1sKP3QZToRBZbP83mfEYvjzH3GDYC3YuIznwdWfbp+ZOQtyDcuI8p1p7WO+vRmZU7tC8afYPOon/fCZYlhOZXwovpvDqqOX2fCEMijW5znSlXNZx2nnEixeaShUYwIYgQ+hscRZ2p29pDGGSvpNDbrpOTp93O81cSW/cxbgrIpsqaskOygI9hJbETDW0a9n17qBZywMx8LLVSstey1iKDWffbajYOLNVLKqrvlSonvdyBevDr/hAgrM/aHAP8Kz2z4aPPX/CJmQ6eaJKYW0L7B9KH6Z57yUr3I/6qTQVPrsdEfxuUeM2PratrZMHLPFpJFjScrw32Lx3rJMXa4uhrd/PFKt05gUAAA==' | base64 -d | gunzip > "$RUNNER_TEMP/edits.py"
+          echo 'H4sIAHBnCmsC/51TYW/TMBD9nl9x8z40EWkC4suUqSCKmIQ02kqMSQgQcuNzai2xI9shq6r8dy4trA0taMxfolzu3r33/HIOM+OVVDn3ymgH3CJwd4cCrCpWHpYoDZX8CmFZNtbSB3Zj10BVuLKIDFxODx2DNh649GipYcX1nWNJcA4zbAG1ACPB6KXhVihdZLDrgPErmDaq7GuwNo2FuuS6r37kP6i2bfh8WB+SpcIhlyRQVW2sB7d2wZvFAibAlHHjpfLYKofpNVbG8vRWYevS+QOdlAUCJaBQPpQxmFKQGmyjLAA6NcH0YM9AXoKjF1OjDuuYZOWmH5+wxsvxBYsSi1yE0XZKSXBJbhrtQ8KL4GwCL7KeWIL3/RqWZWitsVm2kV0GXOcrUiFpQMDmcLIDryp0GWzo7Ut28fzbme3YbslvJqxlp+i0loSHjmiRfTmGD8KiS6itogWs14yCpmUUbPWzvS1XSvMyca2SnhpGcHDm04VVFbfraeO90aFXvsQM2Nv57Ob97NM7FsEGqqQwYaL7G4ugG8VbykOcNP1r/EpOUYqHKRwmL/mqn8ipQI2WNuqiJ3as/IMReEI534mhCBSWa/INXgPjZWlashBolUCtUHynW/ZYsT29P3YeWfFkYPLvmjsKvMf60b9qMiRWmpz8jk7YcPty78FocG/96QBLh7AJ4MTZ+fwL+qijI7j/xzwKi1TW+bgXrB+h+h88dxk9STMKfgLErqk7IgUAAA==' | base64 -d | gunzip > "$RUNNER_TEMP/edits.py"
           python3 "$RUNNER_TEMP/edits.py"
 
       - name: Integration check
@@ -80,12 +70,10 @@ jobs:
           git add -A
           git status --short | head -40 | tee -a "$GITHUB_STEP_SUMMARY"
           git commit -F - <<'MSG' 2>&1 | tail -4 | tee -a "$GITHUB_STEP_SUMMARY"
-          Welcome screen loop: no torn band
+          Onboarding: ask for notifications right before Try for Free
 
-          - The video's edge fade is now baked into the file (same fade: top 6%, bottom 14%, sides 5%, onto the
-            exact cream #F9F1D1), so the SwiftUI mask over the live AVPlayerLayer is gone. Masking a playing video
-            layer is redrawn off screen every frame and could show a torn, shifted band on some devices.
-          - The 450 frames of the old file were checked one by one: none is broken, the glitch came from display.
+          New end of the onboarding (iPhone and iPad): Thanks -> Building your plan -> Savings -> Your plan ->
+          Notifications -> the blurred "Try for Free" screen. Thanks no longer goes to Notifications.
 
           Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
           Claude-Session: https://claude.ai/code/session_01CypvgKAfiA5Y6HQUTqZoSF
