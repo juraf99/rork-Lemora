@@ -1,7 +1,7 @@
 name: Lemora fix
 
-# One-shot: version 1.2.0 (1.1.0 is approved), compile, then TestFlight. Applies the changes, COMPILES on a Mac, pushes to main, starts a TestFlight build,
-# then takes simulator screenshots of the changed screens (artifact onboarding-screenshots).
+# One-shot: merges the re-encoded welcome-screen video (edge fade baked in), removes the SwiftUI mask over the
+# video layer, COMPILES on a Mac, then pushes to main and starts a TestFlight build.
 on:
   push:
     branches: [main]
@@ -29,10 +29,19 @@ jobs:
           sudo xcode-select -s "$XC"
           xcodebuild -version
 
-      - name: Version 1.2.0
+      - name: Merge the welcome-screen video branch
         run: |
           set -e
-          echo 'H4sIACc3CmsC/31RS2sCMRC+51cM6WUXND5OZYsFKVKkrRUtXsuanZUUzYRMtqv/vuPa3rSXTGDme83cwQYjO/IwMmMzLKSMzBAcQxlCpG+sesAE0xBgnSgiPJH3aBOQ35+gtBZD4gsWto3bVwyeWqPcIVBMwCdWS5iAdsT9rUvYOsbBKx4oluZoqUIR+RqcHyE1YXs8f7ViwVBAny17gF7mnN9NdJPq/r3OTcSyynLlZYiNpcanTL9NVy+zj/ni+XMzW63n7wtpdlkedK5cDTI8AcknjgwenSCKAmOkWBQ3oRIlQS38lXBwpxYx7EuL/+r14EZ3fHHzF0y3+lq6NsqeMs5ViO56sou5/uPv3p0XHi983QHAkq/drollkrOyztUPvymMMuQBAAA=' | base64 -d | gunzip > "$RUNNER_TEMP/edits.py"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin loop-fade-baked
+          git merge --no-edit origin/loop-fade-baked
+          git log --oneline -4
+
+      - name: Welcome-screen loop
+        run: |
+          set -e
+          echo 'H4sIAKNYCmsC/61UTW/TQBC9+1cMrqrYInFCywFZ5FAOCERQoxbCBanaeMfJqvaOtTuJCfx5Zu1+JYqgSOQU78y+efPmzZ7AN6wKqnHkC4dooSJqcuA1AuoVQqk0gvGwVLeowVimLrY1GmkIvv+6bk3JXz9Crfwt0BbdYw5UaiffgrAii1l0Ap8lydgVKKjMFuFiMe9SZvd5Dq1GJ8WoLOGOFArmDkqnagRlNRS0qTT4NbUCw+Ss8JNjssJIUjRuTYE+i0zdkGMgL1R3PrqYz2EKsSE/WhrG1ngcz7Amp8ZxtJBQSHgJ8RV62jhBGF/aJSmnhe+46hJH9HAyClJldfM6jkwpNbJG8TpbIXvzE5NFCm/h/OZ8MrmZTCZ5qJ/hD8NJnOfoHLk8DyL1uvZSSfOWGGp0KzlLAgyc6jSG0yPoaTR/JLww2O6RvXw3E0Hk3yxw9GE+ceTlAjVok/kQ0BYU4tN4w+XoTZxmDpVO0ohE2CkMBgN48suUb7DgK8WGkmusyqcHQxmHZbT8mTTmkJWG02jvdvBFEuz0Xtx0EFOF6OzN0lSGdx+M1sKP3QZToRBZbP83mfEYvjzH3GDYC3YuIznwdWfbp+ZOQtyDcuI8p1p7WO+vRmZU7tC8afYPOon/fCZYlhOZXwovpvDqqOX2fCEMijW5znSlXNZx2nnEixeaShUYwIYgQ+hscRZ2p29pDGGSvpNDbrpOTp93O81cSW/cxbgrIpsqaskOygI9hJbETDW0a9n17qBZywMx8LLVSstey1iKDWffbajYOLNVLKqrvlSonvdyBevDr/hAgrM/aHAP8Kz2z4aPPX/CJmQ6eaJKYW0L7B9KH6Z57yUr3I/6qTQVPrsdEfxuUeM2PratrZMHLPFpJFjScrw32Lx3rJMXa4uhrd/PFKt05gUAAA==' | base64 -d | gunzip > "$RUNNER_TEMP/edits.py"
           python3 "$RUNNER_TEMP/edits.py"
 
       - name: Integration check
@@ -71,9 +80,12 @@ jobs:
           git add -A
           git status --short | head -40 | tee -a "$GITHUB_STEP_SUMMARY"
           git commit -F - <<'MSG' 2>&1 | tail -4 | tee -a "$GITHUB_STEP_SUMMARY"
-          Version 1.2.0
+          Welcome screen loop: no torn band
 
-          1.1.0 is approved on App Store Connect, so its build train is closed. Same code as build 2611271550.
+          - The video's edge fade is now baked into the file (same fade: top 6%, bottom 14%, sides 5%, onto the
+            exact cream #F9F1D1), so the SwiftUI mask over the live AVPlayerLayer is gone. Masking a playing video
+            layer is redrawn off screen every frame and could show a torn, shifted band on some devices.
+          - The 450 frames of the old file were checked one by one: none is broken, the glitch came from display.
 
           Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
           Claude-Session: https://claude.ai/code/session_01CypvgKAfiA5Y6HQUTqZoSF
