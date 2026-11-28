@@ -29,7 +29,8 @@ struct OBThanksScreen: View {
             .padding(.top, 22)
             .obIn(delay: 0.35, duration: 0.4)
             Spacer(minLength: 0)
-            OBPrimaryButton(title: "CONTINUE") { m.go(.notif) }
+            // Notifications are asked later, right before "Try for Free".
+            OBPrimaryButton(title: "CONTINUE") { m.go(.generating) }
         }
         .padding(.horizontal, 24)
         .padding(.top, 12)

@@ -686,7 +686,8 @@ final class OnboardingModel {
         }
         let granted = (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
         a.notif = granted ? "allowed" : "denied_system"
-        go(.generating)
+        // Last step before the blurred "Try for Free" screen.
+        go(.locked)
     }
 }
 
