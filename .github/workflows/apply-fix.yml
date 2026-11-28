@@ -1,6 +1,6 @@
 name: Lemora fix
 
-# One-shot: referral code moved after Your Lemora plan, compile, then TestFlight.
+# One-shot: savings before Building your Lemora plan, compile, then TestFlight.
 on:
   push:
     branches: [main]
@@ -28,10 +28,10 @@ jobs:
           sudo xcode-select -s "$XC"
           xcodebuild -version
 
-      - name: Referral code after the plan
+      - name: Savings before building the plan
         run: |
           set -e
-          echo 'H4sIALCOCmsC/71VXW/TMBR976+4ZA9LRJd04mXKKBNIICExmNg0Ca19cJOb1qprB9shHVX/O9dOs6ZbB5qY5ofWse/HOede2wfwUeagClByopjOuZymkHMj+BwNHL2DDxUXbhVuVaWhFEy61Uv2i9a8wY/u+ncsUGsmIFM5uoWrGZNz0ztw86/K8oJnzHIlveuVvoVCafikEWMyRdA7/iajDQlzxNKApe2fFRrnDYIRHNsH+jGcLN2mrBYT1JiDsWQf9/iiVNqCuTW99xcXMISAK3M04RZrbjD5ggulWXLNsTbJtzv2SdDLsQDMuQ0LSiDyPkis+4SoknZ4HKU9oFFSPBf1NRSnYOhDlSjDsg8oCTrFGQaVLY5OgijWyPIw8l68ABP7QCEFjuDVsAmbOpQxLl3OIE1JAqXTdFWsU2Aym5FEBZnlsOp6r8HyBRUprJm0sPIb6yiFFW3epCeD8Su9Dpq8LbigDvYhrDWJEhpCSnXMMGxJR9EplJpTvsDpgTl5F1Hv3Gm5VeycSiViU/PCBj2v2zllcmmNpVpnINA2NUnh5tKXdEwRbuLfnCDFxiqNhiYlqlIgTebcZjOUNJtU+RSpzPFUMUF/OfdfTAjUU+692l6lads846DvWbvhcSRJsqe7uAFm5tQvrLCoYRT4Tm7awjf0KIDQIDUWLm0yYdk8MXNeRvFIvjS5MdVxR9mikpnHFUawavC4Ma2oJB4SJxAO1meZ4xJQGIQV8beVlrC+r88j0Ui13fMcPq5UtD3s8TaC6/fmDA+H2/oQkqkKY+utqcVaWE/nsU8VV6jnU+VhtL9ycmI8J6MnuG5z3bUkmRdC1R0UKuTwdnNB+gsDjuD4PvEXqNx/gN0o1LmALr1FcwF1dPMg8iXFXcRbIGdnMBjJlnLQ6fWHN0Sm3P3aNL17YVx1Uz+bMA1mpmpDXSJEvEtnb9KQvvcIegYLtgwHfTJ37Lc8I0hhEBHSh3yv37RkGxKHsGd4Qq5MfQdY7j6+mzXPRFTaPZpB9zEONsXvEOuORdzpgsN/oNi5Qvp3oJ4fT6tpdBj1/gCDugHG1wgAAA==' | base64 -d | gunzip > "$RUNNER_TEMP/edits.py"
+          echo 'H4sIAACTCmsC/6VTTW/UMBC951dM3Uus7ibAqXIVEJXoiY8VVEiocPDG412rWTuyHcIqyn9nnO2WiKIVCN8yH++9eTM5hzdWgdPg7NpJr4zdCFAmNOYeAyxfwhfXeQjyOyUCtC6ijUY2KXPdmSbVwz6VvMWd8xLaRtrHtlksO0/Rj6jRe2qvncIUuN1Kez/xvHfRaFPLaJydArd+D9p5uPGIRWZ2rfMRwj5kr1crqIAZF5ZrE7E3AcsDU/nZYB/KD4+jlCxTqAGViblegGvUAiz2C+LvbKyec5EBvZbwEuoF6CsI9OFatHm7ALQklHAq1kW9vGS88ChVzqcuoyEUE1BOwBzOqgOsSCoL/JE4mRA0sPNCDHoUIG29pZE0lSkY5t0jRLMjx/Ne2gjDlBi5gIGSd+Ly2bczP7ID71Ec69mfFPaeTMkDKSXfa8yPQ3N+Ba03xMeSH6ioW/Ns8ob9suwdbaYpQm90pAKWyzRyvUW1SputKoi+Q3gFxbRpAcUGLXpam91w/ncdD9c0lR8W8eKpjhtj5UwHzN51F6OzMMCu2Lh8guUwQiPX2JBjv5eXJXx6uN9TV1t8tSdIZlPOqf5H99GG09L/6S87PcMTo3j2E78OVgn/AwAA' | base64 -d | gunzip > "$RUNNER_TEMP/edits.py"
           python3 "$RUNNER_TEMP/edits.py"
 
       - name: Integration check
@@ -70,11 +70,10 @@ jobs:
           git add -A
           git status --short | head -40 | tee -a "$GITHUB_STEP_SUMMARY"
           git commit -F - <<'MSG' 2>&1 | tail -4 | tee -a "$GITHUB_STEP_SUMMARY"
-          Onboarding: referral code after Your Lemora plan
+          Onboarding: savings before Building your Lemora plan
 
-          New end of the onboarding (iPhone and iPad): dislikes -> Building your Lemora plan -> Savings ->
-          Your Lemora plan -> Got a referral code? -> Thanks -> Notifications -> the blurred "Try for Free" screen.
-          Back on the referral screen returns to the plan; its progress bar shows full.
+          New end of the onboarding (iPhone and iPad): dislikes -> Your savings potential -> Building your
+          Lemora plan -> Your Lemora plan -> Got a referral code? -> Thanks -> Notifications -> Try for Free.
 
           Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
           Claude-Session: https://claude.ai/code/session_01CypvgKAfiA5Y6HQUTqZoSF
