@@ -114,6 +114,11 @@ final class OnboardingModel {
     var adMode: Bool = UserDefaults.standard.bool(forKey: "lemora-creator-ad") {
         didSet { UserDefaults.standard.set(adMode, forKey: "lemora-creator-ad") }
     }
+    /// This phone typed "AD" at least once (a creator). For life: the "Try for Free" lock never applies and every
+    /// onboarding screen has a way back.
+    var isCreator: Bool = UserDefaults.standard.bool(forKey: "lemora-creator") {
+        didSet { UserDefaults.standard.set(isCreator, forKey: "lemora-creator") }
+    }
 
     @ObservationIgnored var pendingSignUpStore: SignUp?
     /// True when the flow only shows the paywall (profile already complete).
@@ -139,7 +144,8 @@ final class OnboardingModel {
         let lastScreen = UserDefaults.standard.string(forKey: Self.screenKey).flatMap { Screen(rawValue: $0) }
         let answeredAll = saved != nil && (saved?.reachedPlan == true || lastScreen.map { Self.afterQuestions.contains($0) } == true)
         // Reached the "Try for Free" screen once = it is the only way in until they pay.
-        let reachedGate = saved?.reachedPlan == true
+        let creator = UserDefaults.standard.bool(forKey: "lemora-creator")
+        let reachedGate = saved?.reachedPlan == true && !creator
 
         if entry == .lapsed {
             a = saved ?? OnboardingAnswers()
@@ -150,10 +156,10 @@ final class OnboardingModel {
             a = saved
             // v3: once they reached "Try for Free", the app stays locked on that screen until they pay.
             screen = .locked
-        } else if let saved, let last = lastScreen, Self.resumable.contains(last) {
+        } else if let saved, let last = lastScreen, Self.resumable.contains(last) || (creator && (last == .locked || last == .paywall)) {
             // Left in the middle of onboarding: back exactly where they were, with their answers.
             a = saved
-            screen = last
+            screen = last == .paywall ? .locked : last
         } else {
             // Fresh answers in memory; the old partial ones get overwritten as soon as they answer.
             a = OnboardingAnswers()
@@ -240,7 +246,7 @@ final class OnboardingModel {
         if screen == .weightAsk && a.hasTargetWeight == nil { a.hasTargetWeight = true }
         if screen == .zip { go(.finding); return }
         let steps = flow
-        go(i < steps.count - 1 ? steps[i + 1] : (a.reachedPlan == true ? .plan : .savings))
+        go(i < steps.count - 1 ? steps[i + 1] : (a.reachedPlan == true && !isCreator ? .plan : .savings))
     }
 
     func back() {
@@ -271,7 +277,23 @@ final class OnboardingModel {
         if screen == .referral { adMode = false; go(.thanks); return }
         guard let i = stepIndex else { return }
         let steps = flow
-        go(i < steps.count - 1 ? steps[i + 1] : (a.reachedPlan == true ? .plan : .savings))
+        go(i < steps.count - 1 ? steps[i + 1] : (a.reachedPlan == true && !isCreator ? .plan : .savings))
+    }
+
+    /// Screens with no back button of their own: creators get one.
+    static let creatorBackScreens: Set<Screen> = [.finding, .savings, .generating, .plan, .thanks, .notif, .locked]
+
+    func creatorBack() {
+        switch screen {
+        case .finding: go(.zip)
+        case .savings: go(flow.last ?? .dislikes)
+        case .generating: go(.savings)
+        case .plan: go(.generating)
+        case .thanks: go(.referral)
+        case .notif: go(.thanks)
+        case .locked: go(.notif)
+        default: back()
+        }
     }
 
     func setHasTargetWeight(_ value: Bool) { a.hasTargetWeight = value; react() }
@@ -306,6 +328,7 @@ final class OnboardingModel {
         codeChecking = false
         nudgeUntil = .distantPast
         adMode = true
+        isCreator = true
         a = OnboardingAnswers()
         flyerSavings = nil
         flyerSavingsChecked = false
