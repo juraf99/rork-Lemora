@@ -1,0 +1,98 @@
+name: Lemora SideShift SDK
+
+# One-shot: adds the SideShift App SDK (creator links and codes credited in SideShift, no tracking prompt),
+# compiles, commits to main, then starts the TestFlight build.
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/apply-sideshift.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  apply:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Select latest Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          echo "Using $XC"
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
+
+      - name: Add the SideShift SDK
+        run: |
+          set -e
+          echo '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' | base64 -d | gunzip > "$RUNNER_TEMP/edits.py"
+          python3 "$RUNNER_TEMP/edits.py" ios-bitewise
+
+      - name: Integration check
+        run: node scripts/check-integration.mjs
+
+      - name: Compile check
+        run: |
+          set -o pipefail
+          cd ios-bitewise
+          xcodebuild build \
+            -project Lemora.xcodeproj \
+            -scheme Lemora \
+            -configuration Debug \
+            -destination 'generic/platform=iOS' \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      - name: Show compile errors
+        if: failure()
+        run: |
+          [ -f "$RUNNER_TEMP/build.log" ] || exit 0
+          grep -E "error:" "$RUNNER_TEMP/build.log" | sed 's|.*/Lemora/||' | sort -u | head -40 \
+            | while IFS= read -r line; do echo "::error::$line"; done
+
+      - name: Commit and push
+        run: |
+          { echo "### Commit and push"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          rm -rf ios-bitewise/Lemora.xcodeproj/project.xcworkspace/xcuserdata \
+                 ios-bitewise/Lemora.xcodeproj/xcuserdata 2>/dev/null || true
+          git config user.name "$(git log -1 --format=%an)"
+          git config user.email "$(git log -1 --format=%ae)"
+          git add -A
+          git status --short | head -40 | tee -a "$GITHUB_STEP_SUMMARY"
+          git commit -F - <<'MSG' 2>&1 | tail -4 | tee -a "$GITHUB_STEP_SUMMARY"
+          SideShift App SDK: creator links and codes credited in SideShift
+
+          - Swift package SideShift (github.com/SideShiftApp/sideshift-ios-sdk, from 0.1.0), configured at launch
+            with the app's public SDK key (Settings > Ads & Ecom in SideShift).
+          - Creator links: applinks:lemoraapp.com + onOpenURL / onContinueUserActivity pass the opened link to
+            SideShift.handle (links carry ?ss=...&ss_click=...). New installs are matched from the copied link.
+          - Creator codes: a valid code saved in onboarding is also sent with SideShift.applyCode, next to the
+            RevenueCat affiliate_code (the 20% lifetime commission system is unchanged).
+          - App Store purchases and renewals are sent by the SDK. No tracking prompt and no identify() (Jules's choice).
+
+          Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+          Claude-Session: https://claude.ai/code/session_01HNqdCYMSDdVCFhrM8Y58oN
+          MSG
+          COMMIT_RC=${PIPESTATUS[0]}
+          git push origin HEAD:main 2>&1 | tail -8 | tee -a "$GITHUB_STEP_SUMMARY"
+          PUSH_RC=${PIPESTATUS[0]}
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          if [ "$COMMIT_RC" != 0 ] || [ "$PUSH_RC" != 0 ]; then
+            echo "::error::git commit exit $COMMIT_RC, git push exit $PUSH_RC - see the run summary"
+            exit 1
+          fi
+
+      - name: Start TestFlight build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run testflight_1.yml --ref main --repo "${{ github.repository }}"
