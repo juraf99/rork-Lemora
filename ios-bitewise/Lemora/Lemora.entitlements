@@ -13,6 +13,7 @@
 	<key>com.apple.developer.associated-domains</key>
 	<array>
 		<string>webcredentials:clerk.lemoraapp.com</string>
+		<string>applinks:lemoraapp.com</string>
 	</array>
 </dict>
 </plist>

@@ -1,6 +1,7 @@
 import Foundation
 import RevenueCat
 import OSLog
+import SideShift
 
 /// Creator (affiliate) codes. A creator's link, lemoraapp.com/r/CODE, copies their code; the person pastes it
 /// on the "How did you hear about us?" step. A valid code is saved on this device and set as the RevenueCat
@@ -49,6 +50,8 @@ enum CreatorCode {
     private static func save(_ code: String) {
         UserDefaults.standard.set(code, forKey: storageKey)
         tagRevenueCat()
+        // Same code in SideShift (the creator's tracking link code), so SideShift credits them too.
+        SideShift.applyCode(code)
     }
 
     private static var anonymousId: String {

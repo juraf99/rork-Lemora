@@ -1,5 +1,5 @@
 {
-  "originHash" : "4df214596457c44632983c4e46645e35bb81565855250e59ed8b160dd67b8467",
+  "originHash" : "2fc1b4c2c53073dfc05e37722008e911164c1e786891bc68c3840abb49d5399c",
   "pins" : [
     {
       "identity" : "clerk-ios",
@@ -44,6 +44,15 @@
       "state" : {
         "revision" : "a835ead7b1b0439864e2450e17c08be193aec473",
         "version" : "5.103.2"
+      }
+    },
+    {
+      "identity" : "sideshift-ios-sdk",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/SideShiftApp/sideshift-ios-sdk",
+      "state" : {
+        "revision" : "224ca19bc87d1b4f588d147b79f315f7f93d783d",
+        "version" : "0.1.0"
       }
     },
     {

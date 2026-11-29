@@ -12,6 +12,7 @@
 		5B5B5B5B5B5B5B5B5B5B5B04 /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = 5B5B5B5B5B5B5B5B5B5B5B05 /* RevenueCat */; };
 		A7E4C1D29B0F4E6A8C3D5F13 /* PostHog in Frameworks */ = {isa = PBXBuildFile; productRef = A7E4C1D29B0F4E6A8C3D5F12 /* PostHog */; };
 		SW11111111111111111111A1 /* SuperwallKit in Frameworks */ = {isa = PBXBuildFile; productRef = SW11111111111111111111A2 /* SuperwallKit */; };
+		SS22222222222222222222B1 /* SideShift in Frameworks */ = {isa = PBXBuildFile; productRef = SS22222222222222222222B2 /* SideShift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -65,6 +66,7 @@
 				5B5B5B5B5B5B5B5B5B5B5B04 /* RevenueCat in Frameworks */,
 				A7E4C1D29B0F4E6A8C3D5F13 /* PostHog in Frameworks */,
 				SW11111111111111111111A1 /* SuperwallKit in Frameworks */,
+				SS22222222222222222222B1 /* SideShift in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -130,6 +132,7 @@
 				5B5B5B5B5B5B5B5B5B5B5B05 /* RevenueCat */,
 				A7E4C1D29B0F4E6A8C3D5F12 /* PostHog */,
 				SW11111111111111111111A2 /* SuperwallKit */,
+				SS22222222222222222222B2 /* SideShift */,
 			);
 			productName = Lemora;
 			productReference = 105FC57A2E9EAD3100EA8BCF /* Lemora.app */;
@@ -230,6 +233,7 @@
 				5B5B5B5B5B5B5B5B5B5B5B06 /* XCRemoteSwiftPackageReference "purchases-ios" */,
 				A7E4C1D29B0F4E6A8C3D5F11 /* XCRemoteSwiftPackageReference "posthog-ios" */,
 				SW11111111111111111111A3 /* XCRemoteSwiftPackageReference "Superwall-iOS" */,
+				SS22222222222222222222B3 /* XCRemoteSwiftPackageReference "sideshift-ios-sdk" */,
 			);
 		};
 /* End PBXProject section */
@@ -657,6 +661,14 @@
 				minimumVersion = 4.19.1;
 			};
 		};
+		SS22222222222222222222B3 /* XCRemoteSwiftPackageReference "sideshift-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/SideShiftApp/sideshift-ios-sdk";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.1.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -684,6 +696,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = SW11111111111111111111A3 /* XCRemoteSwiftPackageReference "Superwall-iOS" */;
 			productName = SuperwallKit;
+		};
+		SS22222222222222222222B2 /* SideShift */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = SS22222222222222222222B3 /* XCRemoteSwiftPackageReference "sideshift-ios-sdk" */;
+			productName = SideShift;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
