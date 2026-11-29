@@ -116,6 +116,8 @@ final class OnboardingModel {
     }
     /// This phone typed "AD" at least once (a creator). For life: the "Try for Free" lock never applies and every
     /// onboarding screen has a way back.
+    /// "You're in the partner onboarding" animation after typing "AD".
+    var partnerIntro = false
     var isCreator: Bool = UserDefaults.standard.bool(forKey: "lemora-creator") {
         didSet { UserDefaults.standard.set(isCreator, forKey: "lemora-creator") }
     }
@@ -323,17 +325,26 @@ final class OnboardingModel {
     /// Creator typed "AD": back to the very first screen with fresh answers, "#ad" on, and the code field empty
     /// (it never stays filled in for the next take).
     func startCreatorTake() {
+        // Close the code keyboard first: the screen under it is about to change.
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         codeText = ""
         codeCheck = nil
         codeChecking = false
         nudgeUntil = .distantPast
         adMode = true
         isCreator = true
-        a = OnboardingAnswers()
-        flyerSavings = nil
-        flyerSavingsChecked = false
-        authCtx = .new
-        go(.landing)
+        withAnimation(.easeOut(duration: 0.25)) { partnerIntro = true }
+        Task { @MainActor in
+            // "You're in" covers the screen, the onboarding restarts underneath, then it fades away.
+            try? await Task.sleep(for: .milliseconds(450))
+            self.a = OnboardingAnswers()
+            self.flyerSavings = nil
+            self.flyerSavingsChecked = false
+            self.authCtx = .new
+            self.go(.landing)
+            try? await Task.sleep(for: .milliseconds(1700))
+            withAnimation(.easeInOut(duration: 0.35)) { self.partnerIntro = false }
+        }
     }
 
     /// Checks the creator code, then saves it on the answers and on RevenueCat (`affiliate_code`).

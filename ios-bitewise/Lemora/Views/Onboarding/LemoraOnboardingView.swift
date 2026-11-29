@@ -23,15 +23,33 @@ struct LemoraOnboardingView: View {
         }
         .safeAreaInset(edge: .top, spacing: 0) {
             // Creators (typed "AD" once) can always go back, even from "Try for Free".
-            if model.isCreator && OnboardingModel.creatorBackScreens.contains(model.screen) {
-                HStack {
-                    OBBackButton(size: 34) { model.creatorBack() }
-                    Spacer()
+            // "#AD" gets its own row at the very top while they film.
+            let showBack = model.isCreator && OnboardingModel.creatorBackScreens.contains(model.screen)
+            let showAd = OB3AdBadge.visible(model)
+            if showBack || showAd {
+                ZStack {
+                    if showAd { OB3AdBadge() }
+                    if showBack {
+                        HStack {
+                            OBBackButton(size: 34) { model.creatorBack() }
+                            Spacer()
+                        }
+                    }
                 }
+                .frame(maxWidth: .infinity)
                 .padding(.horizontal, 16)
                 .padding(.top, 2)
+                .padding(.bottom, 2)
             }
         }
+        .overlay {
+            if model.partnerIntro {
+                OB3PartnerIntro()
+                    .transition(.opacity)
+                    .zIndex(3)
+            }
+        }
+        .animation(.easeInOut(duration: 0.3), value: model.partnerIntro)
         .animation(.easeInOut(duration: 0.25), value: model.screen)
         .animation(.easeOut(duration: 0.25), value: model.showMerge)
         .sensoryFeedback(.selection, trigger: model.hapticKey)

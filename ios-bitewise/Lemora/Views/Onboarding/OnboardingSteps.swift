@@ -11,7 +11,6 @@ struct OBLandingScreen: View {
             LemoraWordmark(size: 26, color: OB.ink)
                 .frame(maxWidth: .infinity)
                 .overlay(alignment: .trailing) { LanguageMenu() }
-                .overlay(alignment: .leading) { OB3AdBadge() }
             // The phone loop, edge to edge, like Cal AI's welcome screen. It takes the room the text leaves, so it
             // shrinks on small iPhones instead of pushing the button off screen.
             OBLandingLoop()

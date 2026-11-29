@@ -13,7 +13,6 @@ struct OB3BrandBar: View {
             OBArt.image("ob3_wave").resizable().scaledToFit().frame(width: 34, height: 34)
             LemoraWordmark(size: 22, color: OB.ink)
             Spacer(minLength: 0)
-            OB3AdBadge()
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "Lemora"))
@@ -1250,14 +1249,16 @@ struct OB3AdBadge: View {
     @Environment(OnboardingModel.self) private var m
     private static let screens: Set<OnboardingModel.Screen> = [.landing, .zip, .finding, .stores]
 
+    static func visible(_ m: OnboardingModel) -> Bool { m.adMode && !m.partnerIntro && screens.contains(m.screen) }
+
     @ViewBuilder var body: some View {
-        if m.adMode && Self.screens.contains(m.screen) {
-            Text(verbatim: "#ad")
-                .font(OB.font(13, 800))
+        if Self.visible(m) {
+            Text(verbatim: "#AD")
+                .font(OB.font(15, 800))
                 .foregroundStyle(.white)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(OB.ink.opacity(0.85), in: .capsule)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .background(OB.ink.opacity(0.88), in: .capsule)
                 .accessibilityLabel(Text(verbatim: "Ad"))
         }
     }
@@ -1334,5 +1335,39 @@ struct OB3GenRecap: View {
         .transition(.asymmetric(insertion: .scale(scale: 0.6).combined(with: .opacity),
                                 removal: .scale(scale: 1.15).combined(with: .opacity)))
         .animation(.spring(response: 0.42, dampingFraction: 0.72), value: index)
+    }
+}
+
+/// After typing "AD": a quick "you're in" before the onboarding restarts on the first filming screen.
+struct OB3PartnerIntro: View {
+    @State private var shown = false
+
+    var body: some View {
+        ZStack {
+            OB.cream.ignoresSafeArea()
+            VStack(spacing: 0) {
+                ZStack {
+                    Circle().fill(OB.green).frame(width: 110, height: 110)
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 50, weight: .heavy))
+                        .foregroundStyle(.white)
+                        .scaleEffect(shown ? 1 : 0.3)
+                }
+                .scaleEffect(shown ? 1 : 0.5)
+                .opacity(shown ? 1 : 0)
+                Text(verbatim: "You're in!")
+                    .font(OB.font(32, 800)).tracking(-0.8).foregroundStyle(OB.ink)
+                    .padding(.top, 24)
+                Text(verbatim: "Partner onboarding is on. Let's film it from the start.")
+                    .font(OB.font(15, 600)).foregroundStyle(OB.sub)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 280)
+                    .padding(.top, 8)
+            }
+            .offset(y: shown ? 0 : 14)
+            .opacity(shown ? 1 : 0)
+        }
+        .sensoryFeedback(.success, trigger: shown)
+        .onAppear { withAnimation(.spring(response: 0.45, dampingFraction: 0.62)) { shown = true } }
     }
 }
