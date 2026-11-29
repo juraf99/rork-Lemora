@@ -1,0 +1,84 @@
+name: Creator AD test
+
+# Read-only: applies the pending "AD" changes plus debug-only screenshot hooks on the runner (nothing is committed),
+# runs the app on an iPhone simulator, types AD on the referral screen and saves screenshots as the artifact creator-ad.
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/creator-shots.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select latest Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XC"
+
+      - name: Pending changes + test hooks (not committed)
+        run: |
+          set -e
+          echo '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' | base64 -d | gunzip > "$RUNNER_TEMP/edits.py"
+          echo 'H4sICA9JCmsCA3BhdGNoLnB5ALVWW2/bNhR+96845R4iIY7SrH0oFASd53ZrsQYx5jbokAUFLR1JhGlSICm7huv/vkNJtmUnaddm44PEy7l850r+BK9wUuUnWsklFFpPLWTagBjxFGxiEJUttLMRDMpSCkxBK3AFwvAtmEopNOA5z0FpVwiVg7CQ6NlMOIdp1BOzUhsHdml7g9EILoAJbU8mwuFCWDx9hzNt+CnrpZgBpsIFJXdFH7RM+6BwEcY9oFESo2c/Bn98DpbWukQVlH1AleiUFF+wymUnL1gYGeRpENaMIgMbJbpSLiCRITy5gLPYo4nwMynLWByjMdrE8cpLXsfAVVKQ+RnxpLDqMq/BiRnaGFa0uolfPL19Ytas0bMBwxbsPkQLQwYHlpCVkicYbM0Lz6E0ghQwUp8UmBK7BxL2euPB5ejdazL06OiIqxaIWXoXDgfsHPxeqa3j0m+9+fnj2V/P223rtEHvoxt2yT8Lksku0RntJ29/H/jfuCopckM/HRk9F7lmt7Ulm+Hl5JrLRozlc/w00wqXngO5+1QglxRwNOz2fEvskXRIm4NCVxYLMplOnzVbU5H+ZgSqVHp7nKnwju6St9beMC0FidRCet1GJFhjyPON5kmV5uiI9Oz50+7Oe115l7YamhOlB1KiyTd6ybm9Xp147Frgwp5eqYnmxoevM71+FtmFyBzrNziJa4OVEpdX0sVg0FVGbe1Yb2ecVJFq4nmYe8/8vCKtIMkk7/xxXYOB4YtrLiskRXwRAkqLsGqVdpRt5B9Dmz/Hfrl33BQ1SbZfBRtu/NLUKFX/gQ9a3R8smleNGT7zuEoJPU0orfOAOskfuIyhFXL1a2MNqytRCXn0XwqDL1++SwCZ9J5Pdli2Fo/RzCnN7Om4mpC3ROmEVu3mvYmQVSoBqXlKtZRWibNBCNwuaXPV83H/N3T70R9VJim4RRsJO9QqE3llKJUPw17H6TGgDWbUKorXygkncYbqXkyUptQtVkCIhgUmU0y7DG0pNXD6/6P4H3dR6yMicyTSV/q9LqFePOcOYc4NGF05qrY//e8gjF8h20Cki+cRqbjDH/Gy3I/zt2zwI3LcTjto/Kj7SaEXauBbpZciVEWteSh1MqW+uNgz8SEpj7VrT9gG1owA7ZrtpU5RBujbfwyRFbnC9Kpy4R1W737qVXvMA2UXaGxwl7rbFbcXMetS+GvlkIug3+2gfsyitlXeOalvXx83udzhCkqjMyEpU2bRjE9x1CyDCSVw3LKk3PGopQv7/kElMpFwX8eerbseGV8y9NDAfUPX3x/ycO/6u+RCUcTuyS7/+WXsfN5389/xSQxNmElHlAqb6Dmav9XBbfdN1l1qkF56C/1Ynr18CYx1ZCXkX2ApPVYsi7dFVa8PaPy7Je3Q1OsDGqqHDgWtDs7b4HVo2p3eA8+FncMO7uI1ZXAdnPZ5qKf00vwH8MoYaqsLAAA=' | base64 -d | gunzip > "$RUNNER_TEMP/patch.py"
+          echo 'H4sICOcVDGsCA2hvb2sucHkAlVLNjtMwEL7nKQZzaCJaV8sJBVWoYi8ItEio7ImLm0y2Vl1PNDMhG6G+OxNaaVm0F3wcj79fv4Ydiq4op6kGnXoUcNtbB5RBDwiMHTKHBNIwYob9BFEFU7eEFI8IAWwelBhGGlLr4Q5/IkNDp1NUxdYX8dQTK8gkRQ8bcJFktY+KYxRcf8ETcVjfRxxl/TXvKXAb88N1/jSYF7yMsVNXiKFQj7nsl4C5ofl+4wbtVu9c5U1NW1YFpXYmg+vxGuQIvyCMISqcqMVkm2K68ZtRKW6zjMjyqbtDbNEQ4PwjuyJ2IL6hIWtpiBW82sBNPXvx+Bi1dHVt6RDX9YHoCCE3B2JX/ZEoRtCn0OD8cgmzoDewWCz+kVTAX+dhMLvwXZBvsQtDUvGiIbc29XuiVHbEn9GKcpeAtoOSlVUBJkGzx6gDZzg/A1WePlyN74zSS0LsZ6QavGBDuZXybVU9e3NJyLLFHT7qnKTR/DfqzYuo5oj14+XX7MIRy6elc2EBWXnXdt3oXqp4ZPs+pVTvoedozbg5fGwt99/iC6npzQIAAA==' | base64 -d | gunzip > "$RUNNER_TEMP/hook.py"
+          python3 "$RUNNER_TEMP/edits.py"
+          python3 "$RUNNER_TEMP/patch.py"
+          python3 "$RUNNER_TEMP/hook.py"
+
+      - name: Run on an iPhone simulator and take screenshots
+        run: |
+          set -x
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          c=[x for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')]
+          pref=[x for x in c if 'Pro' in x['name'] and 'Max' not in x['name']] or c
+          print(pref[-1]['udid']); print(pref[-1]['name'], file=sys.stderr)")
+          xcrun simctl boot "$UDID" || true
+          cd ios-bitewise
+          xcodebuild build -project Lemora.xcodeproj -scheme Lemora -configuration Debug -destination "id=$UDID" \
+            -derivedDataPath "$RUNNER_TEMP/dd" -skipPackagePluginValidation -skipMacroValidation \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= > "$RUNNER_TEMP/sim.log" 2>&1 \
+            || { grep -E "error:" "$RUNNER_TEMP/sim.log" | sed 's|.*/Lemora/||' | sort -u | head -30 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
+          APP=$(find "$RUNNER_TEMP/dd/Build/Products" -maxdepth 2 -name "*.app" | head -1)
+          BID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 || true
+          xcrun simctl install "$UDID" "$APP"
+          mkdir -p "$RUNNER_TEMP/shots"
+          shot() { xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/$1.png"; }
+          # 1) Referral screen, AD typed by the hook, then the intro and the first filming screen.
+          xcrun simctl launch "$UDID" "$BID" -LemoraOBScreen referral -LemoraAutoAD YES
+          sleep 9; shot 01-referral-before
+          sleep 2.4; shot 02-AD-typed
+          sleep 1.4; shot 03-youre-in
+          sleep 1.2; shot 04-youre-in-late
+          sleep 2.5; shot 05-first-screen-AD
+          sleep 4; shot 06-first-screen-later
+          xcrun simctl terminate "$UDID" "$BID" || true
+          # 2) Creator screens (the phone is now a creator).
+          xcrun simctl launch "$UDID" "$BID" -LemoraOBScreen zip_us; sleep 7; shot 07-zip-AD
+          xcrun simctl terminate "$UDID" "$BID" || true
+          xcrun simctl launch "$UDID" "$BID" -LemoraOBScreen stores; sleep 10; shot 08-stores-AD
+          xcrun simctl terminate "$UDID" "$BID" || true
+          xcrun simctl launch "$UDID" "$BID" -LemoraOBScreen plan; sleep 9; shot 09-plan-creator-back
+          xcrun simctl terminate "$UDID" "$BID" || true
+          xcrun simctl launch "$UDID" "$BID" -LemoraOBScreen locked; sleep 9; shot 10-locked-creator-back
+          ls -la "$RUNNER_TEMP/shots"
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: creator-ad
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
