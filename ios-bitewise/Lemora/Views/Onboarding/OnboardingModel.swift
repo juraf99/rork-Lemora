@@ -110,6 +110,10 @@ final class OnboardingModel {
     var codeText = ""
     var codeCheck: CreatorCode.Check? = nil
     var codeChecking = false
+    /// Creator filming mode. Typing "AD" as the referral code restarts the onboarding with "#ad" on the first screens.
+    var adMode: Bool = UserDefaults.standard.bool(forKey: "lemora-creator-ad") {
+        didSet { UserDefaults.standard.set(adMode, forKey: "lemora-creator-ad") }
+    }
 
     @ObservationIgnored var pendingSignUpStore: SignUp?
     /// True when the flow only shows the paywall (profile already complete).
@@ -222,7 +226,7 @@ final class OnboardingModel {
 
     func next() {
         // Referral code (after "Your Lemora plan") -> Thanks.
-        if screen == .referral { go(.thanks); return }
+        if screen == .referral { adMode = false; go(.thanks); return }
         guard let i = stepIndex else { return }
         if !canContinue {
             let t = Date().addingTimeInterval(2)
@@ -264,7 +268,7 @@ final class OnboardingModel {
             }
             return
         }
-        if screen == .referral { go(.thanks); return }
+        if screen == .referral { adMode = false; go(.thanks); return }
         guard let i = stepIndex else { return }
         let steps = flow
         go(i < steps.count - 1 ? steps[i + 1] : (a.reachedPlan == true ? .plan : .savings))
@@ -291,9 +295,28 @@ final class OnboardingModel {
 
     func setReferral(_ id: String) { a.referral = id; react() }
 
+    /// "AD" is not a creator code: it is the creators' filming shortcut.
+    static func isAdCode(_ raw: String) -> Bool { CreatorCode.normalize(raw) == "AD" }
+
+    /// Creator typed "AD": back to the very first screen with fresh answers, "#ad" on, and the code field empty
+    /// (it never stays filled in for the next take).
+    func startCreatorTake() {
+        codeText = ""
+        codeCheck = nil
+        codeChecking = false
+        nudgeUntil = .distantPast
+        adMode = true
+        a = OnboardingAnswers()
+        flyerSavings = nil
+        flyerSavingsChecked = false
+        authCtx = .new
+        go(.landing)
+    }
+
     /// Checks the creator code, then saves it on the answers and on RevenueCat (`affiliate_code`).
     func applyCreatorCode(_ raw: String? = nil) async {
         if let raw { codeText = CreatorCode.normalize(raw) }
+        if Self.isAdCode(codeText) { startCreatorTake(); return }
         let code = CreatorCode.normalize(codeText)
         codeText = code
         guard CreatorCode.isWellFormed(code) else { codeCheck = .unknown; return }
@@ -649,7 +672,7 @@ final class OnboardingModel {
         let start = Date()
         genTask = Task { @MainActor in
             while !Task.isCancelled {
-                let k = min(1, Date().timeIntervalSince(start) / 4.2)
+                let k = min(1, Date().timeIntervalSince(start) / 6.0)
                 let e = 1 - pow(1 - k, 1.6)
                 let p = max(1, Int(e * 100))
                 if p != self.pct { self.pct = p }

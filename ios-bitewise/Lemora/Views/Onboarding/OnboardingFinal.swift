@@ -185,11 +185,8 @@ struct OBGeneratingScreen: View {
                     Circle().trim(from: 0, to: CGFloat(pct) / 100)
                         .stroke(OB.green, style: StrokeStyle(lineWidth: 10, lineCap: .round))
                         .rotationEffect(.degrees(-90))
-                    HStack(alignment: .top, spacing: 0) {
-                        Text("\(pct)").font(OB.font(58, 800)).tracking(-2.3).monospacedDigit()
-                        Text("%").font(OB.font(24, 800)).padding(.top, 6)
-                    }
-                    .foregroundStyle(OB.ink)
+                    OB3GenRecap(index: max(0, list.indices.filter { pct >= Int((Double($0 + 1) * 100 / Double(list.count + 1)).rounded()) }.count - 1),
+                                pct: pct)
                 }
                 .frame(width: 180, height: 180)
                 .padding(8)
@@ -491,7 +488,7 @@ struct OBAccountScreen: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                if !paidFirst { OBBackButton(size: 38) { m.go(.plan) } }
+                if !paidFirst { OBBackButton(size: 38) { m.go(.locked) } }
                 Spacer()
             }
             Spacer(minLength: 0)

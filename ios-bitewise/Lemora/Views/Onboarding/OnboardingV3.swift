@@ -13,6 +13,7 @@ struct OB3BrandBar: View {
             OBArt.image("ob3_wave").resizable().scaledToFit().frame(width: 34, height: 34)
             LemoraWordmark(size: 22, color: OB.ink)
             Spacer(minLength: 0)
+            OB3AdBadge()
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(Text(verbatim: "Lemora"))
@@ -1239,5 +1240,99 @@ struct OB3AllRecipes: View {
         .padding(12)
         .background(.white, in: .rect(cornerRadius: 22))
         .shadow(color: OB.ink.opacity(0.05), radius: 5, x: 0, y: 2)
+    }
+}
+
+// MARK: - Creator filming mode
+
+/// "#ad" on the first screens while a creator films (referral code "AD"). Regular users never see it.
+struct OB3AdBadge: View {
+    @Environment(OnboardingModel.self) private var m
+    private static let screens: Set<OnboardingModel.Screen> = [.landing, .zip, .finding, .stores]
+
+    @ViewBuilder var body: some View {
+        if m.adMode && Self.screens.contains(m.screen) {
+            Text(verbatim: "#ad")
+                .font(OB.font(13, 800))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(OB.ink.opacity(0.85), in: .capsule)
+                .accessibilityLabel(Text(verbatim: "Ad"))
+        }
+    }
+}
+
+// MARK: - Building your Lemora plan: their choices inside the ring
+
+/// One picture per line of the checklist, in the same order: goal, diet, allergies, dislikes, stores, budget, people.
+struct OB3GenRecap: View {
+    @Environment(OnboardingModel.self) private var m
+    let index: Int
+    let pct: Int
+
+    private struct Card { var emojis: [String] = []; var stores: [String] = []; let caption: String }
+
+    private var cards: [Card] {
+        let a = m.a
+        var c: [Card] = []
+        let goalIcons = m.selectedGoals.compactMap { id in OBCatalog.goals.first { $0.id == id }?.icon }
+        c.append(Card(emojis: Array((goalIcons.isEmpty ? [m.goalInfo.icon] : goalIcons).prefix(3)), caption: String(localized: "Your goals")))
+        let dietIcons = a.diets.compactMap { id in OBCatalog.diets.first { $0.id == id }?.icon }
+        c.append(a.diets.contains("none") || dietIcons.isEmpty
+                 ? Card(emojis: ["🍽️"], caption: String(localized: "You eat everything"))
+                 : Card(emojis: Array(dietIcons.prefix(3)), caption: String(localized: "Your diet")))
+        c.append(a.noAllergy || a.allergies.isEmpty
+                 ? Card(emojis: ["✅"], caption: String(localized: "No allergens"))
+                 : Card(emojis: ["🚫", "🥜"], caption: a.allergies.count == 1 ? String(localized: "1 allergen removed") : String(localized: "\(a.allergies.count) allergens removed")))
+        if !a.dislikes.isEmpty {
+            c.append(Card(emojis: ["🙅"], caption: a.dislikes.count == 1 ? String(localized: "1 food avoided") : String(localized: "\(a.dislikes.count) foods avoided")))
+        }
+        c.append(a.stores.isEmpty ? Card(emojis: ["🛒"], caption: String(localized: "Stores near you"))
+                                  : Card(stores: Array(a.stores.prefix(2)), caption: a.stores.count > 2 ? String(localized: "+ \(a.stores.count - 2) more") : String(localized: "Your stores")))
+        c.append(a.cheapest == true ? Card(emojis: ["🏷️"], caption: String(localized: "Cheapest week"))
+                                    : Card(emojis: ["💰"], caption: "\(OnboardingModel.money(Double(a.budget)))/week"))
+        let people = max(1, a.household)
+        c.append(Card(emojis: Array(repeating: "🧑", count: min(people, 4)),
+                      caption: people == 1 ? String(localized: "For 1 person") : String(localized: "For \(people) people")))
+        return c
+    }
+
+    var body: some View {
+        let all = cards
+        let card = all[min(index, all.count - 1)]
+        VStack(spacing: 6) {
+            Group {
+                if !card.stores.isEmpty {
+                    VStack(spacing: 6) {
+                        ForEach(card.stores, id: \.self) { name in
+                            if let image = OB3StoreLogo.logo(name) {
+                                Image(uiImage: image).resizable().scaledToFit().frame(width: 96, height: 30)
+                            } else {
+                                Text(verbatim: name).font(OB.font(14, 800)).foregroundStyle(OB.ink)
+                                    .lineLimit(1).minimumScaleFactor(0.6).frame(width: 104, height: 30)
+                            }
+                        }
+                    }
+                } else {
+                    HStack(spacing: 2) {
+                        ForEach(Array(card.emojis.enumerated()), id: \.offset) { _, e in
+                            Text(verbatim: e).font(.system(size: card.emojis.count == 1 ? 52 : (card.emojis.count == 2 ? 40 : 30)))
+                        }
+                    }
+                }
+            }
+            .frame(height: 66)
+            Text(verbatim: card.caption)
+                .font(OB.font(12.5, 800)).foregroundStyle(OB.sub)
+                .lineLimit(1).minimumScaleFactor(0.7)
+                .frame(maxWidth: 120)
+            Text(verbatim: "\(pct)%")
+                .font(OB.font(13, 800)).foregroundStyle(OB.green).monospacedDigit()
+        }
+        .id(min(index, all.count - 1))
+        .transition(.asymmetric(insertion: .scale(scale: 0.6).combined(with: .opacity),
+                                removal: .scale(scale: 1.15).combined(with: .opacity)))
+        .animation(.spring(response: 0.42, dampingFraction: 0.72), value: index)
     }
 }

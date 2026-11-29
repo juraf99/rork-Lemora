@@ -56,6 +56,7 @@ struct RecipeDetailView: View {
                     steps
                     compatibility
                     sourceNote
+                    RecipeRatingRow(recipe: recipe)
                 }
                 .padding(.horizontal, 20)
             }
@@ -562,5 +563,50 @@ struct RecipeDetailView: View {
         .padding(.top, 12)
         .padding(.bottom, 8)
         .background(BW.canvas.opacity(0.97))
+    }
+}
+
+/// Small thumbs up / down at the very bottom of a recipe. Each tap goes to PostHog as `recipe_rated`.
+struct RecipeRatingRow: View {
+    let recipe: Recipe
+    @Environment(AppStore.self) private var store
+    @State private var rating: Int = 0
+    private static let key = "lemora-recipe-ratings"
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Text(rating == 0 ? "Did you like this recipe?" : "Thanks for your feedback!")
+                .font(.bw(.caption, weight: .medium))
+                .foregroundStyle(BW.inkSecondary)
+            Spacer(minLength: 8)
+            thumb(1, "hand.thumbsup")
+            thumb(-1, "hand.thumbsdown")
+        }
+        .padding(.top, 4)
+        .sensoryFeedback(.selection, trigger: rating)
+        .onAppear { rating = (UserDefaults.standard.dictionary(forKey: Self.key) as? [String: Int])?[recipe.id] ?? 0 }
+    }
+
+    private func thumb(_ value: Int, _ icon: String) -> some View {
+        let on = rating == value
+        return Button { set(on ? 0 : value) } label: {
+            Image(systemName: on ? icon + ".fill" : icon)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(on ? BW.leafDeep : BW.inkSecondary)
+                .frame(width: 34, height: 34)
+                .background(on ? BW.leafSoft : BW.card, in: .circle)
+                .overlay(Circle().stroke(BW.hairline, lineWidth: on ? 0 : 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(value > 0 ? "I liked it" : "I didn't like it"))
+    }
+
+    private func set(_ value: Int) {
+        rating = value
+        var all = (UserDefaults.standard.dictionary(forKey: Self.key) as? [String: Int]) ?? [:]
+        all[recipe.id] = value == 0 ? nil : value
+        UserDefaults.standard.set(all, forKey: Self.key)
+        store.track("recipe_rated", ["recipe": recipe.id, "title": recipe.title,
+                                     "rating": value > 0 ? "up" : (value < 0 ? "down" : "cleared")])
     }
 }

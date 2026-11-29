@@ -11,6 +11,7 @@ struct OBLandingScreen: View {
             LemoraWordmark(size: 26, color: OB.ink)
                 .frame(maxWidth: .infinity)
                 .overlay(alignment: .trailing) { LanguageMenu() }
+                .overlay(alignment: .leading) { OB3AdBadge() }
             // The phone loop, edge to edge, like Cal AI's welcome screen. It takes the room the text leaves, so it
             // shrinks on small iPhones instead of pushing the button off screen.
             OBLandingLoop()
@@ -216,7 +217,7 @@ struct OBStepScreen: View {
         case .kitchen: return (m.a.pantry ?? []).isEmpty ? "I have none of these" : "Continue"
         case .allergies: return !m.a.noAllergy && m.a.allergies.isEmpty ? "I have no allergies" : "Continue"
         case .dislikes: return m.a.dislikes.isEmpty ? "I eat everything" : "Continue"
-        case .referral: return !codeTyped ? "Skip" : (codeApplied ? "Continue" : "Apply code")
+        case .referral: return !codeTyped ? "Skip" : ((codeApplied || OnboardingModel.isAdCode(m.codeText)) ? "Continue" : "Apply code")
         default: return "Continue"
         }
     }
@@ -224,6 +225,7 @@ struct OBStepScreen: View {
     private func primary() {
         // Nothing picked on allergies = "I have no allergies".
         if m.screen == .allergies && !m.a.noAllergy && m.a.allergies.isEmpty { m.a.noAllergy = true }
+        if m.screen == .referral && OnboardingModel.isAdCode(m.codeText) { m.startCreatorTake(); return }
         if m.screen == .referral && codeTyped && !codeApplied {
             if m.codeCheck == nil {
                 Task { @MainActor in
