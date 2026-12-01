@@ -8,14 +8,20 @@ import SwiftUI
 // MARK: - Brand bar (waving Zesty + wordmark, never the app icon)
 
 struct OB3BrandBar: View {
+    @Environment(OnboardingModel.self) private var m
+
     var body: some View {
-        HStack(spacing: 8) {
-            OBArt.image("ob3_wave").resizable().scaledToFit().frame(width: 34, height: 34)
-            LemoraWordmark(size: 22, color: OB.ink)
-            Spacer(minLength: 0)
+        if OB3AdBadge.visible(m) {
+            OB3AdBrand()
+        } else {
+            HStack(spacing: 8) {
+                OBArt.image("ob3_wave").resizable().scaledToFit().frame(width: 34, height: 34)
+                LemoraWordmark(size: 22, color: OB.ink)
+                Spacer(minLength: 0)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Text(verbatim: "Lemora"))
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text(verbatim: "Lemora"))
     }
 }
 
@@ -1369,5 +1375,22 @@ struct OB3PartnerIntro: View {
         }
         .sensoryFeedback(.success, trigger: shown)
         .onAppear { withAnimation(.spring(response: 0.45, dampingFraction: 0.62)) { shown = true } }
+    }
+}
+
+/// Creator filming header, like "TapCook #ad": Zesty, the wordmark and "#AD" in the same font and color, centered.
+struct OB3AdBrand: View {
+    var body: some View {
+        HStack(spacing: 8) {
+            OBArt.image("ob3_wave").resizable().scaledToFit().frame(width: 38, height: 38)
+            LemoraWordmark(size: 28, color: OB.ink)
+            Text(verbatim: "#AD")
+                .font(.custom(LemoraFont.name(for: .heavy), size: 28))
+                .tracking(-0.7)
+                .foregroundStyle(OB.ink)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "Lemora, ad"))
     }
 }

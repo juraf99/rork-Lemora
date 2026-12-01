@@ -25,10 +25,8 @@ struct LemoraOnboardingView: View {
             // Creators (typed "AD" once) can always go back, even from "Try for Free".
             // "#AD" gets its own row at the very top while they film.
             let showBack = model.isCreator && OnboardingModel.creatorBackScreens.contains(model.screen)
-            let showAd = OB3AdBadge.visible(model)
-            if showBack || showAd {
+            if showBack {
                 ZStack {
-                    if showAd { OB3AdBadge() }
                     if showBack {
                         HStack {
                             OBBackButton(size: 34) { model.creatorBack() }
