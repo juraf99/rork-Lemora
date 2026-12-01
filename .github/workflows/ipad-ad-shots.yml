@@ -1,0 +1,78 @@
+name: iPad AD screenshots
+
+# Read-only: builds the current app for an iPad simulator with debug-only hooks (applied on the runner, never committed),
+# types AD on the referral screen by itself and saves screenshots as the artifact ipad-ad.
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/ipad-ad-shots.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select latest Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XC"
+
+      - name: Debug-only hooks (not committed)
+        run: |
+          set -e
+          echo 'H4sICIfIDmsCA3BhdGNoLnB5ALVUW2vbMBR+96841R4a0zRp1z4Uhz6ErNsKKwtklI1SimIf2yKKjtGlaQj57ztKnJJu3Rgb84vlI33nu0jyG3iH01Adk9FLqIlmDkqyoMayAJdbRONq8q4Hw6bRCgsgA75GGF2DDcaghYgcgCFfK1OBcpDTfK68x6KXqHlD1oNbumQ4HsMlCEXueKo8LpTD/ieck5V9kRRYAhbKdxrp6y6QLrpgcJFmCfDTMDDCjyBOD8DxNzVoOk0X0ORUMPGlCL48vhBpz6IsOukGqEpwvZyC8R1umcLBJZxmUU0Pn5isFFmG1pLNslXsvM5Amrxm+yVjCljtg9fg1RxdBiv+ussuTu4P7FpseXZixEK8pmhh2XDHsbJGyxw7z/bSATRWMYFg+rzGguFRSJokk+HN+NMVGz08PJSmFWKXMcLRUAwg1hpyXupY+vj26+m387bsPFmMGd2JG/mkuKe4QW8pDq4/DONrEhreuVEcji09qorE/cbJ7ol9KpJ628bJR3yYk8FlRKD0DzVKzRuOVtwPnhdHJXtLtxM1BYc1W+bZs21ppor3VqEpdPTjbcCfuBvZur0TpBW3JKUjt1U5bjRU1Y55GooKPS89PT/Zr3yhECNtGbYzhoZao612vBxukmwOnrhVuHD9z2ZK0sbt2xvenvXcQpVedLc6GbXTygdXBu0zsOiDNc8+1s8jyVRMzZhfo1/YrwKzgmZLMfzJ5g52rFzcSh2QieQiBdQOYdWS7pHt+h9Be36O4ueL6e2l5s7ut2LTXS4TtI8cuutPwpSxqvGKTFt8NZYymBw0yYJPVhFy7zopSLfk4iqJKfzJupdZjIPNa+nQ9ZQbkSlVFSxv7I8hbFT/i2iLJV+c+sp45TXO0byqiTeN784KWNGoxnyGxT6gPVhbOd3/2P7vI0rafw7N+Pf1HZJCAVsABgAA' | base64 -d | gunzip > "$RUNNER_TEMP/patch.py"
+          echo 'H4sICIjIDmsCA2hvb2sucHkAlVLNjtMwEL7nKQZzaCJaV8sJBVWoYi8ItEio7ImLm0y2Vl1PNDMhG6G+OxNaaVm0F3wcj79fv4Ydiq4op6kGnXoUcNtbB5RBDwiMHTKHBNIwYob9BFEFU7eEFI8IAWwelBhGGlLr4Q5/IkNDp1NUxdYX8dQTK8gkRQ8bcJFktY+KYxRcf8ETcVjfRxxl/TXvKXAb88N1/jSYF7yMsVNXiKFQj7nsl4C5ofl+4wbtVu9c5U1NW1YFpXYmg+vxGuQIvyCMISqcqMVkm2K68ZtRKW6zjMjyqbtDbNEQ4PwjuyJ2IL6hIWtpiBW82sBNPXvx+Bi1dHVt6RDX9YHoCCE3B2JX/ZEoRtCn0OD8cgmzoDewWCz+kVTAX+dhMLvwXZBvsQtDUvGiIbc29XuiVHbEn9GKcpeAtoOSlVUBJkGzx6gDZzg/A1WePlyN74zSS0LsZ6QavGBDuZXybVU9e3NJyLLFHT7qnKTR/DfqzYuo5oj14+XX7MIRy6elc2EBWXnXdt3oXqp4ZPs+pVTvoedozbg5fGwt99/iC6npzQIAAA==' | base64 -d | gunzip > "$RUNNER_TEMP/hook.py"
+          python3 "$RUNNER_TEMP/patch.py"
+          python3 "$RUNNER_TEMP/hook.py"
+
+      - name: Run on an iPad simulator and take screenshots
+        run: |
+          set -x
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          c=[x for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPad')]
+          pref=[x for x in c if 'Air' in x['name'] and '11' in x['name']] or [x for x in c if 'Pro' in x['name'] and '11' in x['name']] or c
+          print(pref[-1]['udid']); print(pref[-1]['name'], file=sys.stderr)")
+          xcrun simctl boot "$UDID" || true
+          cd ios-bitewise
+          xcodebuild build -project Lemora.xcodeproj -scheme Lemora -configuration Debug -destination "id=$UDID" \
+            -derivedDataPath "$RUNNER_TEMP/dd" -skipPackagePluginValidation -skipMacroValidation \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= > "$RUNNER_TEMP/sim.log" 2>&1 \
+            || { grep -E "error:" "$RUNNER_TEMP/sim.log" | sed 's|.*/Lemora/||' | sort -u | head -30 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
+          APP=$(find "$RUNNER_TEMP/dd/Build/Products" -maxdepth 2 -name "Lemora.app" | head -1)
+          BID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 || true
+          xcrun simctl install "$UDID" "$APP"
+          mkdir -p "$RUNNER_TEMP/shots"
+          shot() { xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/$1.png"; }
+          # Warm launch first so the timed run below is not slowed by first-launch work.
+          xcrun simctl launch "$UDID" "$BID" -LemoraOBScreen referral; sleep 12
+          xcrun simctl terminate "$UDID" "$BID" || true
+          # Referral screen; the hook types AD after 2 s, then starts the creator take 1 s later.
+          xcrun simctl launch "$UDID" "$BID" -LemoraOBScreen referral -LemoraAutoAD YES
+          for i in $(seq -w 1 16); do sleep 0.6; shot "a$i-AD-sequence"; done
+          sleep 3; shot b1-first-screen-AD
+          xcrun simctl terminate "$UDID" "$BID" || true
+          xcrun simctl launch "$UDID" "$BID" -LemoraOBScreen zip_us; sleep 8; shot b2-zip-AD
+          xcrun simctl terminate "$UDID" "$BID" || true
+          xcrun simctl launch "$UDID" "$BID" -LemoraOBScreen stores; sleep 11; shot b3-stores-AD
+          xcrun simctl terminate "$UDID" "$BID" || true
+          xcrun simctl launch "$UDID" "$BID" -LemoraOBScreen plan; sleep 9; shot b4-plan-creator-back
+          ls -la "$RUNNER_TEMP/shots"
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ipad-ad
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
