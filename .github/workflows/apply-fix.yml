@@ -1,6 +1,6 @@
 name: Lemora fix
 
-# One-shot: Profile > Where I shop uses the onboarding ZIP + store screens (no location prompt).
+# One-shot: Deals savings chips can be turned off again.
 # Compiles on a Mac first; a compile error is published as an annotation and nothing is pushed.
 on:
   push:
@@ -34,7 +34,7 @@ jobs:
           set -e
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          echo 'H4sICF83DmsCA2VkaXRzLnB5AJ1XXW7bRhB+5ykm7IMpRFkpVlq4LFTVSR3ASNoEcJGgqYNiRY6kjcldYnclmTEM9Bq9Xk/SGVKUqR/LSfggUaPZmW/+Z7+Dt9ZMVIbwM7yfoUU4BzczRQx+huBkTh+JRdQOpKtoRo+NtKnSU4g+nL+FsblGB4/hNebGSrjCsvq/y8y6luINyc3M1LiOgN8NvSbSK6OhsCYvvAhUXhjrwZUuKGAIoTLuyVh5XCqHvVpw753Cpeut0DbfTBRuqSY+DBydNAXqqOgC6sQwxGE495MnJ2FHWJRp1Amcl6RoCEe9Xg/C2uLUQGnmldmjMIbCEFMGJICMtcA2Rr4skEyinxOCDK8bAy7QLlSCrrNtrgON0oLy4lI7b+eJh4uKfpYqz6hj4E+4udRHAeqUrV7zWelxWu5yhoGagBOJmWsfVZZ04NEQnjKuhkyyamLM7hR4rXwUxjFaa2wc77gt3oIFUiczYwm+8TAhiWnYCRShc0LpFK9Xan+CTy0a6ww0HSa/HrU9W+cS+RSvZeKzcjuBmtSqEqm34fk6rZbKz1aZdeQezK2AVW/kF9pcOddKNbiQC0xhyeczlAtGUcmpkIjgYKwCoOeXM71Q1ugcydunRVGxCofZpENK1IJiBwsKfYWsPnHhmdj+MycTsxjerF3xGxNGQcXPDGOTlhRBQ/XX0s3PB5KWXLUI/Lx5LsgAmQs11Yz8Qk7wlAiU8W02Sp8Mfa19SwI/F4k1Wbalr/28q3RHMiM1bH8MgpzI+LvgCpnQSwz9zj2na6B/4DVl5PuZ9P/986/jyqtrjHK4Ff9R2IXjky6c9PsUbUtaK9lP+qI/6Dwo/ZxEZxlMKD2r6E6tSdCWTWnKiqwovRCvKhQpymxVsgRIkPKnz7rwPStPTEaVwx528/H9qvkRhUzZGZHwhprQD4eADj4oSh0soq8S+fTkYeP/ZI+2mxBZxN589rXe3KN/0D9oU10232DW8X722+DwYepU6rPRlDRsXyf4AlUnD3GNjfcm79ZFIj6r4tWq68AIBsd9iOlzV8YuUuGqajrXqaJuRC2V4Ko0Rb17WJgF2kyWG4VV47ivlqiSdwEeKrvBC2JvOB+KDqWIdopbaCRyAhdhOsU7TF8arD1OkVrlshbsqCGSwylhCqMdie+LwXEXUpkXRH9JWcp8TP6RxutCZnPi2TF6jzex1aAr/k2eO1R3b5QbJhtL28SoS7OPil54OX4u7d156vPaGVu+REzH3Aq58WMFlAtLTadoVyBHYiYLrxIC2jpv9IuZ1FOMzGTNV88eijT83V0NIlB6AzOP1PpgSPOzvWYk5AMaFF6WUI1c7m28BVU8zcAUG8Kmc06W9SBY6xwOgT0LmDkkMBb93OqtINb+bw6QPyoUGyw8s0+/Lczsg920HpJn57g/bkbTCOYmd7PHxHrOkVlaZQetqnxBerbmMS023tIYFo7KEtM3c7+ZSbmQG4dOtVsiFXpRb1lxHSORSi/FitbZDusrxKIdT3otQWa8rpZQqOSKthXa68iA6h9eREECL1s8JsX2eH9EmFZBEcqd0cpTsk+JSEsRG8WL5mIQX15GuUjm1pKJzTY7EqsBPBpVJ+pfnXA7BQ6Hf+V0yPeH61fl5P0Ru9tODoWrduu8IMdic325gZWHt0uniW/NztlUZ1gur5rD0VhyYu4N0Uaz3XIY79mcWmvdYr15Dht9d6Tdbticqux5a3FCBazpNtE6vf3X/TJo0Xan/gXFLDFtAW36wT54G9wGtL5X9yj3V6w+0qWO8+wx/foUfwyau1W4DPddsJaWLmyRo6sBFzztIUjbM/l796bWCf4HrHLvsHYOAAA=' | base64 -d | gunzip > "$RUNNER_TEMP/edits.py"
+          echo 'H4sICCRKDmsCA2VkaXRzLnB5AJ2RwUoDMRRF9/MV14gwgXaqO4kMUnApbgT3aeZN+3CahLzUsYj/bsZaUdGNmyxekpN7T05xQ3YQg2xjZL+GhdBALlMHtcwYyErG3ZmC23BE3iUv4IzQ97Bryx71yrpH5ICl30PsU4GIbirexpAyZC9VRAvFQeYrzjSy0OKWtiHZxQPTKIv3AId1GjQycp9VJeVWiOTrOAN5F7oCbtUu9/NLpZtEtqt1FYZugh8jG2zZ3x8yoG0RKTnyWePl28ZxjldVeRr/Q6j/OHaNc5ivfO4hjQs7n+sSVuOkxYWZtDT0zLlWxlBKIRnzKQDWu01IqrT7qK9G9ZuDMRWftRQXcbCOJv4MpY/WV4iJy4uKOp5+8qdcXb0B7kL7P/gBAAA=' | base64 -d | gunzip > "$RUNNER_TEMP/edits.py"
           python3 "$RUNNER_TEMP/edits.py"
 
       - name: Integration check
@@ -73,11 +73,9 @@ jobs:
           git add -A
           git status --short | head -40 | tee -a "$GITHUB_STEP_SUMMARY"
           git commit -F - <<'MSG' 2>&1 | tail -4 | tee -a "$GITHUB_STEP_SUMMARY"
-          Profile > Where I shop: same screens as the onboarding
+          Deals: tap a selected savings chip to turn it off
 
-          - ZIP / postal code boxes with the USA / Canada switch and Lemora's own keyboard, then the store logos,
-            exactly like the onboarding. The old "Allow location" card is gone from this screen.
-          - Saved stores stay picked until a new code is typed; a new code preselects the stores near it.
+          - "At least 15/30/50%" stayed on when tapped again. Tapping the selected chip now goes back to Any savings.
 
           Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
           Claude-Session: https://claude.ai/code/session_01CypvgKAfiA5Y6HQUTqZoSF
