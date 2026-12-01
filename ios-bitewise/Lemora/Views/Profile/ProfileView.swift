@@ -737,24 +737,68 @@ struct BudgetEditView: View {
         }
     }
 }
-/// "Where do you shop?": postal code or ZIP (typed, or from Location Services), then the stores near it.
+/// "Where I shop": exactly the onboarding screens (ZIP / postal code boxes with Lemora's keyboard, then the store logos).
+/// No location permission prompt. Saved when leaving the screen.
 struct StoresEditView: View {
+    @Environment(AppStore.self) private var store
+    @State private var model: OnboardingModel?
+
     var body: some View {
-        OnboardingPrefEditor(
-            screen: .stores,
-            title: "Where do you shop?",
-            subtitle: "Type your postal code or ZIP, or share your location. Then pick the stores you shop at.",
-            mood: .cart,
-            apply: { model, profile in
+        ZStack {
+            OB.cream.ignoresSafeArea()
+            if let model {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        OBText("What’s your ZIP or postal code?", 28, 800, tracking: -0.03)
+                        OBText("I’ll find the grocery stores and this week’s deals near you.", 14, 500, color: OB.sub)
+                            .padding(.top, 6)
+                        OB3ZipStep()
+                            .padding(.top, 18)
+                        OBText("Your stores near you", 24, 800, tracking: -0.03)
+                            .padding(.top, 30)
+                        OB3StoresStep()
+                            .padding(.top, 12)
+                    }
+                    .padding(.horizontal, 24)
+                    .padding(.top, 8)
+                    .padding(.bottom, model.zipKeyboard ? 320 : 32)
+                }
+                .scrollIndicators(.hidden)
+                .overlay(alignment: .bottom) {
+                    if model.zipKeyboard {
+                        OB3CodeKeyboard()
+                            .transition(.move(edge: .bottom))
+                    }
+                }
+                .animation(.spring(response: 0.32, dampingFraction: 0.9), value: model.zipKeyboard)
+                .environment(model)
+            }
+        }
+        .toolbar(.hidden, for: .tabBar)
+        .sensoryFeedback(.selection, trigger: model?.hapticKey)
+        .onChange(of: model?.screen) { _, screen in
+            // "Change" on the stores card: stay here and open the keyboard.
+            guard let model, screen == .zip else { return }
+            model.screen = .stores
+            withAnimation(.spring(response: 0.32, dampingFraction: 0.9)) { model.zipKeyboard = true }
+        }
+        .onAppear {
+            guard model == nil else { return }
+            let m = OnboardingModel(entry: .signedOut)
+            m.a = OnboardingAnswers(profile: store.data.profile)
+            // Keep the stores they already picked until they type a new code.
+            if !m.a.stores.isEmpty { m.a.locMode = "v3:\(m.currentLocation?.postal ?? m.a.postal)" }
+            m.screen = .stores
+            model = m
+        }
+        .onDisappear {
+            guard let model else { return }
+            store.updateProfile { profile in
                 let updated = model.makeProfile(base: profile)
                 if model.currentLocation != nil { profile.location = updated.location }
                 profile.storePreferences = updated.storePreferences
                 profile.shopsAtCostco = updated.shopsAtCostco
             }
-        ) {
-            OBLocationStep()
-            OBText("Your stores", 17, 800).padding(.top, 8)
-            OBStoresStep()
         }
     }
 }
