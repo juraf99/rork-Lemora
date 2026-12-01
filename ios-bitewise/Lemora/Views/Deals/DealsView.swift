@@ -160,7 +160,7 @@ struct DealsView: View {
                     ChoiceChip(title: String(localized: "Under 30 min"), selected: under30) { under30.toggle() }
                     ForEach([0, 15, 30, 50], id: \.self) { percent in
                         ChoiceChip(title: percent == 0 ? String(localized: "Any savings") : String(localized: "At least \(percent)%"),
-                                   selected: minSavings == percent) { minSavings = percent }
+                                   selected: minSavings == percent) { minSavings = (minSavings == percent) ? 0 : percent }
                     }
                 }
             }
