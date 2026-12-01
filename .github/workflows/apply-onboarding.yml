@@ -1,0 +1,97 @@
+name: Lemora onboarding ingredients
+
+# One-shot: the onboarding recipe page shows the ingredients like the app (deals at the stores picked in the onboarding).
+# Compiles on a Mac first; a compile error is published as an annotation and nothing is pushed.
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/apply-onboarding.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  apply:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Select latest Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          echo "Using $XC"
+          sudo xcode-select -s "$XC"
+          xcodebuild -version
+
+      - name: Apply the changes
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          echo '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' | base64 -d | gunzip > "$RUNNER_TEMP/edits.py"
+          python3 "$RUNNER_TEMP/edits.py"
+
+      - name: Integration check
+        run: node scripts/check-integration.mjs
+
+      - name: Compile check
+        run: |
+          set -o pipefail
+          cd ios-bitewise
+          xcodebuild build \
+            -project Lemora.xcodeproj \
+            -scheme Lemora \
+            -configuration Debug \
+            -destination 'generic/platform=iOS' \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      - name: Show compile errors
+        if: failure()
+        run: |
+          # Published as annotations so the errors are readable on the run page.
+          [ -f "$RUNNER_TEMP/build.log" ] || exit 0
+          grep -E "error:" "$RUNNER_TEMP/build.log" | sed 's|.*/Lemora/||' | sort -u | head -40 \
+            | while IFS= read -r line; do echo "::error::$line"; done
+
+      - name: Commit and push
+        run: |
+          # The workflow file itself is left in place: it only ever runs again if that same file is uploaded again.
+          { echo "### Commit and push"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          # Xcode scratch files from the compile check never belong in the repo.
+          rm -rf ios-bitewise/Lemora.xcodeproj/project.xcworkspace/xcuserdata \
+                 ios-bitewise/Lemora.xcodeproj/xcuserdata 2>/dev/null || true
+          git add -A
+          git status --short | head -40 | tee -a "$GITHUB_STEP_SUMMARY"
+          git commit -F - <<'MSG' 2>&1 | tail -4 | tee -a "$GITHUB_STEP_SUMMARY"
+          Onboarding recipe page: ingredients with this week's deals, like the app
+
+          - Each ingredient shows Lemora's name, the amount, and its deal at the stores picked in the onboarding
+            (store tag, regular price crossed out, sale price in green), exactly like the app's recipe page.
+          - The raw recipe text list is gone from that screen; total and savings sit next to "Ingredients".
+
+          Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+          Claude-Session: https://claude.ai/code/session_01HNqdCY6mAhCPHW9LEMV3Px
+          MSG
+          COMMIT_RC=${PIPESTATUS[0]}
+          git push origin HEAD:main 2>&1 | tail -8 | tee -a "$GITHUB_STEP_SUMMARY"
+          PUSH_RC=${PIPESTATUS[0]}
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          if [ "$COMMIT_RC" != 0 ] || [ "$PUSH_RC" != 0 ]; then
+            echo "::error::git commit exit $COMMIT_RC, git push exit $PUSH_RC - see the run summary"
+            exit 1
+          fi
+
+      - name: Start TestFlight build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run testflight_1.yml --ref main --repo "${{ github.repository }}"
