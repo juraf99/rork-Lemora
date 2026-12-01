@@ -1,6 +1,6 @@
 name: Lemora fix
 
-# One-shot: "#AD" in the Lemora wordmark style, centered with the logo (like TapCook #ad).
+# One-shot: Profile > Where I shop uses the onboarding ZIP + store screens (no location prompt).
 # Compiles on a Mac first; a compile error is published as an annotation and nothing is pushed.
 on:
   push:
@@ -34,7 +34,7 @@ jobs:
           set -e
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          echo 'H4sICKw2DmsCA2VkaXRzLnB5AM1WTW/jNhC961dMlENIVJHTpGgNLQI02e5uD15kAQdZoN2ioKWRTEQiBZK24nr93zuU7Pgj3sRI0aI6ySbnzfC9xxkdQ3h89UsIpbxHuBX1W63vE7CiQsi1ciBUBqkutQFhwY0RBlhpI6DRJquEuY9AaahlWdILPjhwut1V6kJHkKJyaDAD4dp/na7jQFa1Ng7szAZXnz7BJYRS29ORdNhIi70Ov3cnsbG9GzXSwmRSFb0wyDAHzKRjeQS6zHzChnLoiXKX3/MkAHpqwvOo30H+Biz90DUqVkeAKtUe5zKcuPy0H/LYoMgYb6NkDjZugRgBczi67GATX2WMDz5nmCRojDZJMs8XCfGSjomUnLZlMN+MXoCTFVpgjSD+5u3Cgicwp8Xfk/7ZH0dmEXZ5V8WFTbivwsYQKcxSpXUpUmSrQ3P+BmojKV/o+cCMonPe8iNqgsw8Q47UWJLSplmyQsnEM8naqEf0Dm2FH9x5sdaS3F3EtpG5C4NWlbsITk5OrDOT1MHN9cW1Ie9cC5OA1xLmbSlTYWCksxkxq8liGyv++XXoRHrPbC1Swk+gzzcW/XNzfWVcLCtRIAv16OLPRkyx1dLKv8SoRMZjm4oSs1v9nmricW7IyqyRmRsncPFDBGOUxdj5d74F3fnu89LWjPAwgfPzqHN/Qqljqe63Y4ZUKBpWSTVAVfgMZ+sNi8e3WKQpWitHspRu9q7Eiu4FS8eyzAyqBGJZKG2QfyNgIEZYsltShk3RjATZK4GwqzfkXdQiWBD5hyjw8zs1lUartoa1mB91hmVsscy5V38qHLZiVcEButH9oXRXlCsrMJ5KqpykqJ6q5/f4otgGTYClxZ2dLxrhXzbDaw3xoim2jfEqc7zOIOvEnVV4sGwV3bUNer0evKWW6HxTkyVVXxA7IkMTdbMhXA4HOBZZmMBvaN0sarv6ahS0s6KbJlK1K3vGyHooxMHaqUtb/J9aRX/DHf1DWkX/WWfsquNpeuqd2JPF4nRina5Yl+c9/RUrX1ruwWNSZTrjEazS8j0wzhA5xAs7PYt/2pvGYGH87Bq6GVGxW/FG7+pYqcTD544Y2phLRa7j/0V/i4Dctu5xQevcYHi+PYmGDmu7NYyG562tX1btxxfv8yEMPO7VdIJSzJgo6cyehqQVg86pCnIoDIQqJmTJj6gmjEN7oCeVfiBl6j0N78A2+2y7fbbt/lOqXkPZ4pneeBClxMrRN2h5QjesHDTwBuqOufFBQy1my0UD+lrarKVE+m4d6+Yqo/B9Of0Q5V/Ujmg+5JouJHz9ugqff1HhDvjmRr/M99ews91jbZTiD9lBU/zf+IDVcdwLAAA=' | base64 -d | gunzip > "$RUNNER_TEMP/edits.py"
+          echo 'H4sICF83DmsCA2VkaXRzLnB5AJ1XXW7bRhB+5ykm7IMpRFkpVlq4LFTVSR3ASNoEcJGgqYNiRY6kjcldYnclmTEM9Bq9Xk/SGVKUqR/LSfggUaPZmW/+Z7+Dt9ZMVIbwM7yfoUU4BzczRQx+huBkTh+JRdQOpKtoRo+NtKnSU4g+nL+FsblGB4/hNebGSrjCsvq/y8y6luINyc3M1LiOgN8NvSbSK6OhsCYvvAhUXhjrwZUuKGAIoTLuyVh5XCqHvVpw753Cpeut0DbfTBRuqSY+DBydNAXqqOgC6sQwxGE495MnJ2FHWJRp1Amcl6RoCEe9Xg/C2uLUQGnmldmjMIbCEFMGJICMtcA2Rr4skEyinxOCDK8bAy7QLlSCrrNtrgON0oLy4lI7b+eJh4uKfpYqz6hj4E+4udRHAeqUrV7zWelxWu5yhoGagBOJmWsfVZZ04NEQnjKuhkyyamLM7hR4rXwUxjFaa2wc77gt3oIFUiczYwm+8TAhiWnYCRShc0LpFK9Xan+CTy0a6ww0HSa/HrU9W+cS+RSvZeKzcjuBmtSqEqm34fk6rZbKz1aZdeQezK2AVW/kF9pcOddKNbiQC0xhyeczlAtGUcmpkIjgYKwCoOeXM71Q1ugcydunRVGxCofZpENK1IJiBwsKfYWsPnHhmdj+MycTsxjerF3xGxNGQcXPDGOTlhRBQ/XX0s3PB5KWXLUI/Lx5LsgAmQs11Yz8Qk7wlAiU8W02Sp8Mfa19SwI/F4k1Wbalr/28q3RHMiM1bH8MgpzI+LvgCpnQSwz9zj2na6B/4DVl5PuZ9P/986/jyqtrjHK4Ff9R2IXjky6c9PsUbUtaK9lP+qI/6Dwo/ZxEZxlMKD2r6E6tSdCWTWnKiqwovRCvKhQpymxVsgRIkPKnz7rwPStPTEaVwx528/H9qvkRhUzZGZHwhprQD4eADj4oSh0soq8S+fTkYeP/ZI+2mxBZxN589rXe3KN/0D9oU10232DW8X722+DwYepU6rPRlDRsXyf4AlUnD3GNjfcm79ZFIj6r4tWq68AIBsd9iOlzV8YuUuGqajrXqaJuRC2V4Ko0Rb17WJgF2kyWG4VV47ivlqiSdwEeKrvBC2JvOB+KDqWIdopbaCRyAhdhOsU7TF8arD1OkVrlshbsqCGSwylhCqMdie+LwXEXUpkXRH9JWcp8TP6RxutCZnPi2TF6jzex1aAr/k2eO1R3b5QbJhtL28SoS7OPil54OX4u7d156vPaGVu+REzH3Aq58WMFlAtLTadoVyBHYiYLrxIC2jpv9IuZ1FOMzGTNV88eijT83V0NIlB6AzOP1PpgSPOzvWYk5AMaFF6WUI1c7m28BVU8zcAUG8Kmc06W9SBY6xwOgT0LmDkkMBb93OqtINb+bw6QPyoUGyw8s0+/Lczsg920HpJn57g/bkbTCOYmd7PHxHrOkVlaZQetqnxBerbmMS023tIYFo7KEtM3c7+ZSbmQG4dOtVsiFXpRb1lxHSORSi/FitbZDusrxKIdT3otQWa8rpZQqOSKthXa68iA6h9eREECL1s8JsX2eH9EmFZBEcqd0cpTsk+JSEsRG8WL5mIQX15GuUjm1pKJzTY7EqsBPBpVJ+pfnXA7BQ6Hf+V0yPeH61fl5P0Ru9tODoWrduu8IMdic325gZWHt0uniW/NztlUZ1gur5rD0VhyYu4N0Uaz3XIY79mcWmvdYr15Dht9d6Tdbticqux5a3FCBazpNtE6vf3X/TJo0Xan/gXFLDFtAW36wT54G9wGtL5X9yj3V6w+0qWO8+wx/foUfwyau1W4DPddsJaWLmyRo6sBFzztIUjbM/l796bWCf4HrHLvsHYOAAA=' | base64 -d | gunzip > "$RUNNER_TEMP/edits.py"
           python3 "$RUNNER_TEMP/edits.py"
 
       - name: Integration check
@@ -73,11 +73,11 @@ jobs:
           git add -A
           git status --short | head -40 | tee -a "$GITHUB_STEP_SUMMARY"
           git commit -F - <<'MSG' 2>&1 | tail -4 | tee -a "$GITHUB_STEP_SUMMARY"
-          Creator header: Zesty + lemora + #AD, centered
+          Profile > Where I shop: same screens as the onboarding
 
-          - While a creator films, the top shows Zesty, the lemora wordmark and "#AD" in the same font and color,
-            centered (like "TapCook #ad"). No green pill anymore.
-          - Same header on the welcome screen, the ZIP screen, the store search and Your stores near you.
+          - ZIP / postal code boxes with the USA / Canada switch and Lemora's own keyboard, then the store logos,
+            exactly like the onboarding. The old "Allow location" card is gone from this screen.
+          - Saved stores stay picked until a new code is typed; a new code preselects the stores near it.
 
           Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
           Claude-Session: https://claude.ai/code/session_01CypvgKAfiA5Y6HQUTqZoSF
