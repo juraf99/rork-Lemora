@@ -320,7 +320,6 @@ extension AppStore {
             $0.account = Account(name: name, email: email, createdAt: $0.account?.createdAt ?? .now,
                                  userId: userId, provider: provider, isNewUser: isNewUser)
         }
-        markActive()
         track(isNewUser ? "account_created" : "account_signed_in", ["provider": provider.rawValue])
     }
 

@@ -16,6 +16,14 @@ struct ContentView: View {
     }
 
     var body: some View {
+        #if DEBUG
+        if let mode = StreakDemoView.launchMode { StreakDemoView(mode: mode) } else { app }
+        #else
+        app
+        #endif
+    }
+
+    private var app: some View {
         ZStack {
             BW.canvas.ignoresSafeArea()
 

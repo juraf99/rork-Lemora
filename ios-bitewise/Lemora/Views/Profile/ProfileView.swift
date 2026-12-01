@@ -28,8 +28,10 @@ struct ProfileView: View {
                 }
 
                 Section {
-                    Button { path.append(Route.streaks) } label: { streakRow }
-                        .listRowBackground(BW.lemonSoft)
+                    Button { path.append(Route.streaks) } label: { StreakProfileCard() }
+                        .buttonStyle(BWPressableStyle())
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
                 }
 
                 Section("Subscription") {
@@ -225,35 +227,6 @@ struct ProfileView: View {
         return lemoraText("\(meals) meals cooked · \(month) this month",
                           fr: "\(meals) repas cuisinés · \(month) ce mois-ci",
                           es: "\(meals) comidas cocinadas · \(month) este mes")
-    }
-
-    private var streakLevel: String {
-        switch GrowthStage.forDays(store.wiseStreakDays) {
-        case .sprout: lemoraText("Wise level", fr: "Niveau Sage", es: "Nivel Sabio")
-        case .plant: lemoraText("Savvy level", fr: "Niveau Futé", es: "Nivel Astuto")
-        case .lemon: lemoraText("Master level", fr: "Niveau Maître", es: "Nivel Maestro")
-        }
-    }
-
-    private var streakRow: some View {
-        let days = store.wiseStreakDays
-        return HStack(spacing: 14) {
-            Image(GrowthStage.forDays(days).imageName)
-                .resizable().scaledToFit().frame(width: 34, height: 34)
-                .frame(width: 56, height: 56)
-                .background(.white, in: .circle)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(days == 1
-                     ? lemoraText("Streak · 1 day", fr: "Série · 1 jour", es: "Racha · 1 día")
-                     : lemoraText("Streak · \(days) days", fr: "Série · \(days) jours", es: "Racha · \(days) días"))
-                    .font(.bw(.headline, weight: .heavy)).foregroundStyle(BW.ink)
-                Text(streakLevel)
-                    .font(.bw(.subheadline, weight: .medium)).foregroundStyle(BW.inkSecondary)
-            }
-            Spacer()
-            Image(systemName: "chevron.right").font(.headline.weight(.bold)).foregroundStyle(BW.ink)
-        }
-        .padding(.vertical, 6)
     }
 
     private func row(_ symbol: String, _ title: String, _ value: String) -> some View {

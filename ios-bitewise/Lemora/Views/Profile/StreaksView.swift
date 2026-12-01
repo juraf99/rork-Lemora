@@ -1,259 +1,212 @@
 import SwiftUI
 
-/// Daily streak: do one small thing a day (cook, use a deal, save a recipe).
+/// The streak page, just the streak: Zesty in the flame with the count, the week, then either how far the next goal is
+/// and a button to share it (today done), or how many swipes are left today and a button back to swiping (not yet).
+/// A day counts once 10 recipes are swiped (see StreakGoal.swift).
 struct StreaksView: View {
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
-    @State private var appear: Bool = false
-    @State private var bob: Bool = false
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shareImage: Image?
 
     private static let milestones = [3, 7, 14, 30]
-    private static let doneGreen = Color(hex: 0x4E9A3A)
-    private static let doneSoft = Color(hex: 0xE3EEDB)
-    private static let todoSoft = Color(hex: 0xFDF1C7)
-    private static let ring = Color(hex: 0xF2D35B)
 
     private var days: Int { store.wiseStreakDays }
-    private var doneToday: Bool { store.streakTodayDone }
-    private var nextGoal: Int { Self.milestones.first { $0 > days } ?? 30 }
+    private var done: Bool { store.streakTodayDone }
+    private var goal: Int { store.streakSwipeGoal }
+    private var swiped: Int { min(store.streakSwipesToday, goal) }
+    private var nextGoal: Int { Self.milestones.first { $0 > days } ?? (days / 30 + 1) * 30 }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                hero
-                weekRow
-                todaySection
-                goalCard
-                footer
-            }
-            .padding(.horizontal, 18)
-            .padding(.top, 6)
-            .padding(.bottom, 32)
+        VStack(spacing: 16) {
+            hero
+            weekRow
+            if done { goalProgress } else { swipeProgress }
+            Spacer(minLength: 12)
+            bottomButton
         }
-        .background(Color(hex: 0xFAF6EE))
-        .navigationTitle("Your streak")
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+        .padding(.bottom, 12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(StreakArt.cream.ignoresSafeArea())
+        .navigationTitle(lemoraText("Your streak", fr: "Ta série", es: "Tu racha"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
         .onAppear {
-            withAnimation(.spring(response: 0.55, dampingFraction: 0.7)) { appear = true }
-            guard !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 1.3).repeatForever(autoreverses: true)) { bob = true }
-            store.track("streak_opened", ["days": String(days)])
+            store.track("streak_opened", ["days": String(days), "done_today": done ? "1" : "0"])
+            store.registerStreakSwipe()   // counts today if the goal was already reached (e.g. before an update)
+            renderShareCard()
         }
     }
 
-    // MARK: Hero
+    // MARK: The streak card
 
     private var hero: some View {
         VStack(spacing: 0) {
-            OBArt.image(doneToday ? "zesty_love" : "zesty_impatient")
-                .resizable().scaledToFit()
-                .frame(width: 104, height: 104)
-                .offset(y: bob ? -4 : 2)
-                .accessibilityHidden(true)
+            FlameZestyView(size: 112, lit: done, ember: done)
+                .padding(.top, 14)
             Text("\(days)")
-                .font(.bw(size: 96, weight: .black))
-                .tracking(-4)
+                .font(StreakArt.fig(92, .black))
+                .tracking(-1.8)
                 .monospacedDigit()
-                .foregroundStyle(BW.ink)
+                .foregroundStyle(LinearGradient(colors: done ? [Color(hex: 0xFFF7CC), Color(hex: 0xFFD645)] : [Color(hex: 0xFFB54D), Color(hex: 0xFF8A00)],
+                                                startPoint: .top, endPoint: .bottom))
                 .contentTransition(.numericText())
-                .scaleEffect(appear ? 1 : 0.7)
-                .padding(.top, 6)
-            Text("day streak")
-                .font(.bw(size: 21, weight: .heavy))
-                .foregroundStyle(BW.ink)
-                .padding(.top, -2)
-            Text(message)
-                .font(.bw(size: 15, weight: .semibold))
-                .foregroundStyle(Color(hex: 0x4B4A44))
+                .padding(.top, -16)
+            Text(days == 1 ? lemoraText("day streak", fr: "jour de série", es: "día de racha") : lemoraText("day streak", fr: "jours de série", es: "días de racha"))
+                .font(StreakArt.fig(22, .heavy))
+                .foregroundStyle(done ? Color(hex: 0xFFF6DE) : StreakArt.orangeDeep)
+                .padding(.top, -8)
+            message
+                .font(StreakArt.fig(15, .semibold))
                 .multilineTextAlignment(.center)
-                .padding(.top, 8)
+                .padding(.top, 6)
+                .padding(.horizontal, 18)
         }
         .frame(maxWidth: .infinity)
-        .padding(.horizontal, 20)
-        .padding(.top, 22)
         .padding(.bottom, 20)
-        .background(doneToday ? Self.doneSoft : Self.todoSoft, in: .rect(cornerRadius: 32))
-        .animation(.easeInOut(duration: 0.4), value: doneToday)
+        .background(LinearGradient(colors: done ? [StreakArt.litTop, StreakArt.litBottom] : [StreakArt.unlitTop, StreakArt.unlitBottom],
+                                   startPoint: .top, endPoint: .bottom), in: .rect(cornerRadius: 34))
+        .shadow(color: done ? Color(hex: 0xFF8C00).opacity(0.28) : BW.ink.opacity(0.06), radius: 18, y: 6)
         .accessibilityElement(children: .combine)
     }
 
-    private var message: String {
-        if doneToday { return String(localized: "Today counts. See you tomorrow for day \(days + 1).") }
-        if days == 0 { return String(localized: "Do one thing today to start your streak.") }
-        return String(localized: "Do one thing today to make it \(days + 1).")
+    private var message: Text {
+        if done {
+            return Text(lemoraText("See you tomorrow for day \(days + 1).", fr: "À demain pour le jour \(days + 1).", es: "Nos vemos mañana para el día \(days + 1)."))
+                .foregroundStyle(Color.white.opacity(0.92))
+        }
+        let left = max(1, goal - store.streakSwipesToday)
+        let more = Text(left == 1 ? lemoraText("1 more recipe", fr: "1 recette de plus", es: "1 receta más")
+                                  : lemoraText("\(left) more recipes", fr: "\(left) recettes de plus", es: "\(left) recetas más"))
+            .foregroundStyle(StreakArt.orangeDeep)
+        let swipe = Text(lemoraText("Swipe ", fr: "Swipe ", es: "Desliza ")).foregroundStyle(StreakArt.sub)
+        let end = days == 0
+            ? lemoraText(" to start your streak.", fr: " pour lancer ta série.", es: " para empezar tu racha.")
+            : lemoraText(" to make it \(days + 1).", fr: " pour passer à \(days + 1).", es: " para llegar a \(days + 1).")
+        return swipe + more + Text(end).foregroundStyle(StreakArt.sub)
     }
 
-    // MARK: Week
+    // MARK: The week
 
     private var weekRow: some View {
         let week = store.wiseWeek
-        let todayIndex = week.firstIndex { $0.isToday } ?? 0
         return HStack(spacing: 0) {
-            ForEach(Array(week.enumerated()), id: \.offset) { i, day in
-                VStack(spacing: 7) {
+            ForEach(Array(week.enumerated()), id: \.offset) { _, day in
+                VStack(spacing: 8) {
                     Text(day.label)
-                        .font(.bw(size: 13, weight: day.isToday ? .heavy : .semibold))
-                        .foregroundStyle(day.isToday ? BW.ink : Color(hex: 0x9A968E))
-                    dot(done: day.active, today: day.isToday, future: i > todayIndex)
-                        .scaleEffect(appear ? 1 : 0.4)
-                        .animation(.spring(response: 0.5, dampingFraction: 0.6).delay(Double(i) * 0.04), value: appear)
+                        .font(StreakArt.fig(15, day.isToday ? .heavy : .bold))
+                        .foregroundStyle(day.isToday ? StreakArt.orange : StreakArt.soft)
+                    dot(active: day.active, today: day.isToday)
                 }
                 .frame(maxWidth: .infinity)
             }
         }
-        .padding(.vertical, 16)
-        .padding(.horizontal, 14)
+        .padding(.vertical, 14)
+        .padding(.horizontal, 6)
         .background(.white, in: .rect(cornerRadius: 26))
+        .shadow(color: BW.ink.opacity(0.07), radius: 10, y: 2)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(Text("This week: \(week.filter(\.active).count) of 7 days"))
+        .accessibilityLabel(Text(lemoraText("This week: \(week.filter(\.active).count) of 7 days",
+                                            fr: "Cette semaine : \(week.filter(\.active).count) jours sur 7",
+                                            es: "Esta semana: \(week.filter(\.active).count) de 7 días")))
     }
 
-    @ViewBuilder
-    private func dot(done: Bool, today: Bool, future: Bool) -> some View {
-        if done {
-            Circle().fill(Self.doneGreen)
-                .overlay(Image(systemName: "checkmark").font(.system(size: 14, weight: .heavy)).foregroundStyle(.white))
-                .frame(width: 36, height: 36)
-        } else if today {
-            Circle().fill(Color(hex: 0xFFFBEA))
-                .overlay(Circle().strokeBorder(Self.ring, lineWidth: 3))
-                .frame(width: 36, height: 36)
-        } else if future {
-            Circle().strokeBorder(Color(hex: 0xDDD6C8), style: StrokeStyle(lineWidth: 2, dash: [4, 3]))
-                .frame(width: 36, height: 36)
-        } else {
-            Circle().fill(Color(hex: 0xEFE8DA)).frame(width: 36, height: 36)
+    private func dot(active: Bool, today: Bool) -> some View {
+        ZStack {
+            if today { Circle().fill(StreakArt.orange.opacity(0.14)).frame(width: 44, height: 44) }
+            if active {
+                Circle().fill(StreakArt.orange).frame(width: 34, height: 34)
+                StreakArt.checkPath(x: 17, y: 17)
+                    .stroke(.white, style: StrokeStyle(lineWidth: 3.4, lineCap: .round, lineJoin: .round))
+                    .frame(width: 34, height: 34)
+            } else if today {
+                Circle().fill(.white).frame(width: 34, height: 34)
+                Circle().strokeBorder(StreakArt.orange, lineWidth: 2.6).frame(width: 34, height: 34)
+                FlameGlyph(size: 18, outer: Color(hex: 0xFFD39A), inner: Color(hex: 0xFFD39A))
+            } else {
+                Circle().fill(StreakArt.future).frame(width: 34, height: 34)
+            }
         }
+        .frame(width: 44, height: 44)
     }
 
-    // MARK: Today
+    // MARK: Under the week: the swipes left today, or the next goal
 
-    private enum Act: String, CaseIterable { case cook, deal, save }
-
-    private var todaySection: some View {
-        let doneActs = store.streakActionsToday
-        return VStack(alignment: .leading, spacing: 0) {
-            Text(doneToday ? String(localized: "Today: done ✓") : String(localized: "Today"))
-                .font(.bw(size: 19, weight: .heavy)).foregroundStyle(BW.ink)
-                .padding(.leading, 4)
-            Text("Do any one of these. That's it.")
-                .font(.bw(size: 14, weight: .medium)).foregroundStyle(Color(hex: 0x6E6A63))
-                .padding(.leading, 4).padding(.top, 2).padding(.bottom, 12)
-            VStack(spacing: 10) {
-                ForEach(Act.allCases, id: \.self) { act in
-                    actRow(act, on: doneActs.contains(act.rawValue), off: doneToday && !doneActs.contains(act.rawValue))
+    private var swipeProgress: some View {
+        VStack(spacing: 12) {
+            (Text(lemoraText("\(swiped) of \(goal)", fr: "\(swiped) sur \(goal)", es: "\(swiped) de \(goal)")).foregroundStyle(BW.ink)
+             + Text(lemoraText(" recipes swiped today", fr: " recettes swipées aujourd'hui", es: " recetas deslizadas hoy")).foregroundStyle(StreakArt.sub))
+                .font(StreakArt.fig(15, .bold))
+            HStack(spacing: 5) {
+                ForEach(0..<goal, id: \.self) { i in
+                    Capsule()
+                        .fill(i < swiped ? AnyShapeStyle(LinearGradient(colors: [Color(hex: 0xFFB23A), Color(hex: 0xFF9000)], startPoint: .top, endPoint: .bottom))
+                                         : AnyShapeStyle(StreakArt.track))
+                        .frame(height: 12)
                 }
             }
+            .padding(.horizontal, 20)
         }
         .padding(.top, 10)
+        .accessibilityElement(children: .combine)
     }
+
+    private var goalProgress: some View {
+        let left = nextGoal - days, progress = CGFloat(days) / CGFloat(nextGoal)
+        let lead = left == 1 ? lemoraText("1 more day", fr: "Encore 1 jour", es: "1 día más") : lemoraText("\(left) more days", fr: "Encore \(left) jours", es: "\(left) días más")
+        let rest = lemoraText(" to your \(nextGoal)-day goal", fr: " avant ton objectif de \(nextGoal) jours", es: " para tu meta de \(nextGoal) días")
+        return VStack(spacing: 8) {
+            (Text(lead).foregroundStyle(StreakArt.orangeDeep) + Text(rest).foregroundStyle(StreakArt.sub))
+                .font(StreakArt.fig(15, .bold))
+            GeometryReader { geo in
+                let w = geo.size.width, fx = max(12, w * progress)
+                ZStack(alignment: .leading) {
+                    Capsule().fill(StreakArt.track)
+                    Capsule().fill(LinearGradient(colors: [Color(hex: 0xFFC83A), StreakArt.orange], startPoint: .leading, endPoint: .trailing))
+                        .frame(width: fx)
+                }
+                .frame(height: 12)
+                .position(x: w / 2, y: 18)
+                ZStack {
+                    Circle().fill(Color(hex: 0xFFAA28).opacity(0.25)).frame(width: 36, height: 36)
+                    Circle().fill(Color(hex: 0xFFF3A3)).overlay(Circle().stroke(.white, lineWidth: 2)).frame(width: 26, height: 26)
+                    FlameGlyph(size: 19).offset(y: -1)
+                }
+                .position(x: fx, y: 18)
+            }
+            .frame(height: 36)
+            .padding(.horizontal, 20)
+        }
+        .padding(.top, 10)
+        .accessibilityElement(children: .combine)
+    }
+
+    // MARK: The one button
 
     @ViewBuilder
-    private func actRow(_ act: Act, on: Bool, off: Bool) -> some View {
-        let row = actLabel(act, on: on, off: off)
-        switch act {
-        case .cook:
-            NavigationLink(value: Route.worthItAll) { row }.buttonStyle(BWPressableStyle()).disabled(doneToday)
-        case .deal:
-            NavigationLink(value: Route.stealsAll) { row }.buttonStyle(BWPressableStyle()).disabled(doneToday)
-        case .save:
-            Button { dismiss() } label: { row }.buttonStyle(BWPressableStyle()).disabled(doneToday)
-        }
-    }
-
-    private func actLabel(_ act: Act, on: Bool, off: Bool) -> some View {
-        let (icon, bg, title, sub): (String, Color, String, String) = {
-            switch act {
-            case .cook: return ("🍳", Self.todoSoft, String(localized: "Cook a meal"), String(localized: "Tap the pan on any recipe once it’s cooked"))
-            case .deal: return ("🏷️", Self.doneSoft, String(localized: "Use a deal"), String(localized: "Add a meal with a deal to your list"))
-            case .save: return ("♥", Color(hex: 0xFBE4DF), String(localized: "Save a recipe"), String(localized: "Swipe right on something you like"))
-            }
-        }()
-        return HStack(spacing: 13) {
-            Text(icon).font(.system(size: 22))
-                .foregroundStyle(BW.ink)
-                .frame(width: 46, height: 46)
-                .background(bg, in: .circle)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.bw(size: 16, weight: .heavy)).foregroundStyle(BW.ink)
-                Text(sub).font(.bw(size: 13, weight: .medium)).foregroundStyle(Color(hex: 0x6E6A63))
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if on {
-                Text("✓ Done")
-                    .font(.bw(size: 13.5, weight: .heavy)).foregroundStyle(.white)
-                    .padding(.horizontal, 13).padding(.vertical, 8)
-                    .background(Self.doneGreen, in: .capsule)
-            } else if !off {
-                Text("Do it")
-                    .font(.bw(size: 13.5, weight: .heavy)).foregroundStyle(BW.ink)
-                    .padding(.horizontal, 15).padding(.vertical, 8)
-                    .background(Self.ring, in: .capsule)
-            }
-        }
-        .padding(.horizontal, 14).padding(.vertical, 12)
-        .background(.white, in: .rect(cornerRadius: 22))
-        .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(on ? Self.doneGreen : Color.clear, lineWidth: 2))
-        .shadow(color: BW.ink.opacity(0.05), radius: 5, y: 2)
-        .opacity(off ? 0.5 : 1)
-    }
-
-    // MARK: Goal
-
-    private var goalCard: some View {
-        let left = max(0, nextGoal - days)
-        let progress = min(1, Double(days) / Double(nextGoal))
-        return VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text("Next goal: \(nextGoal) days").font(.bw(size: 17, weight: .heavy)).foregroundStyle(BW.ink)
-                Spacer(minLength: 4)
-                Text(left == 1 ? String(localized: "1 more day") : String(localized: "\(left) more days"))
-                    .font(.bw(size: 13.5, weight: .bold)).foregroundStyle(Color(hex: 0x3E7F2E))
-            }
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Color(hex: 0xEFE8DA))
-                    Capsule().fill(Self.doneGreen)
-                        .frame(width: max(12, geo.size.width * (appear ? progress : 0)))
+    private var bottomButton: some View {
+        if done {
+            if let shareImage {
+                ShareLink(item: shareImage, preview: SharePreview(lemoraText("My Lemora streak", fr: "Ma série Lemora", es: "Mi racha en Lemora"), image: shareImage)) {
+                    Text(lemoraText("Share my streak", fr: "Partager ma série", es: "Compartir mi racha"))
                 }
+                .buttonStyle(StreakButtonStyle())
             }
-            .frame(height: 12)
-            .padding(.top, 12)
-            .animation(.spring(response: 0.6, dampingFraction: 0.8), value: appear)
-            HStack(spacing: 6) {
-                ForEach(Self.milestones, id: \.self) { n in
-                    let reached = days >= n
-                    let isNext = n == nextGoal && !reached
-                    Text(reached ? "✓ \(n) days" : "\(n) days")
-                        .font(.bw(size: 12.5, weight: .heavy))
-                        .lineLimit(1).minimumScaleFactor(0.8)
-                        .foregroundStyle(reached ? Color.white : (isNext ? BW.ink : Color(hex: 0x9A968E)))
-                        .padding(.horizontal, 10).padding(.vertical, 7)
-                        .background(reached ? Self.doneGreen : (isNext ? Self.todoSoft : Color(hex: 0xF4EFE5)), in: Capsule())
-                        .overlay(Capsule().strokeBorder(isNext ? Self.ring : Color.clear, lineWidth: 2))
-                        .frame(maxWidth: .infinity)
-                }
+        } else {
+            Button(lemoraText("Keep swiping", fr: "Continuer à swiper", es: "Seguir deslizando")) {
+                NotificationCenter.default.post(name: .lemoraShowDiscover, object: nil)
+                dismiss()
             }
-            .padding(.top, 14)
+            .buttonStyle(StreakButtonStyle())
         }
-        .padding(18)
-        .background(.white, in: .rect(cornerRadius: 26))
-        .padding(.top, 8)
     }
 
-    private var footer: some View {
-        HStack(spacing: 10) {
-            Text("🏆 Best: \(max(store.bestWiseStreak, days)) days")
-            Spacer(minLength: 4)
-            Text("Miss a day and it restarts at 0")
-                .multilineTextAlignment(.trailing)
-        }
-        .font(.bw(size: 13.5, weight: .semibold))
-        .foregroundStyle(Color(hex: 0x6E6A63))
-        .padding(.horizontal, 6)
+    @MainActor
+    private func renderShareCard() {
+        let renderer = ImageRenderer(content: StreakShareCard(days: days))
+        renderer.scale = 3
+        if let ui = renderer.uiImage { shareImage = Image(uiImage: ui) }
     }
 }
 
@@ -265,19 +218,9 @@ extension AppStore {
         return f
     }()
 
-    /// Something that counts was done today (cooked, used a deal, saved a recipe…).
+    /// Today counts for the streak (10 recipes swiped, see StreakGoal.swift).
     var streakTodayDone: Bool {
         data.activeDays.contains(Self.streakKeyFormatter.string(from: .now))
-    }
-
-    /// Which of the three streak actions were done today: "cook", "deal", "save".
-    var streakActionsToday: Set<String> {
-        let cal = Calendar.current
-        var out = Set<String>()
-        if data.cookLogs.contains(where: { cal.isDateInToday($0.date) }) { out.insert("cook") }
-        if data.savingsActions.contains(where: { cal.isDateInToday($0.date) && $0.kind == .addedDealToList }) { out.insert("deal") }
-        if data.saved.contains(where: { cal.isDateInToday($0.savedAt) }) { out.insert("save") }
-        return out
     }
 
     /// Longest run of consecutive active days ever.

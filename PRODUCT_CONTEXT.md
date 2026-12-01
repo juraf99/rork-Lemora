@@ -73,6 +73,10 @@ file when the variable is not already provided by the environment.
 
 These are identifiers, not secrets. Server API keys remain in their configured secret stores. A switch from Clerk's current development instance to a production instance is a separate coordinated migration.
 
+## Daily streak
+
+A streak day is **10 recipes swiped** in Discover that day (left or right, taste calibration included); free accounts with a daily swipe limit need their limit instead, so the day stays reachable. Cooking, adding to the grocery list, adding a deal and signing in no longer count. The swipe that reaches the goal marks the day (`registerStreakSwipe` in `Views/Streak/StreakGoal.swift`, event `streak_day_completed`) and plays the streak celebration over the app: one big flat flame grows out of the bottom-left corner and takes the screen, Zesty appears in its heart, then the fire condenses into the streak flame while yesterday's count rolls to today's, with sound (ambient, follows the silent switch) and haptics (`StreakCelebrationView`). The streak page, the Profile card and the Discover pill share the same look (`StreakArt`): lit orange flame with Zesty cheering when today is done, unlit with Zesty waiting when not. The streak page shows only the count, the week and either the swipes left (Keep swiping) or the next goal (Share my streak, which shares a square card). Design source: `Motion Design/Lemora Streak Animation` (approved 2026-12-01).
+
 ## Pantry and page titles
 
 Saved and Ask use the lowercase `lemora` wordmark as their page title, the same Figtree ExtraBold as Aubaines and Discover. The Saved screen still switches between Enregistrés and Plan de la semaine.

@@ -582,10 +582,10 @@ final class AppStore {
         }
         if direction == .like {
             save(item.recipe)
-            markActive()
         }
         refreshRanking()
         track(direction == .like ? "recipe_swiped_right" : "recipe_swiped_left", ["recipe": item.id])
+        registerStreakSwipe()   // the streak day is 10 swipes (StreakGoal.swift)
     }
 
     func restartDiscovery() {
@@ -667,7 +667,6 @@ final class AppStore {
             }
             if addedDeal { d.savingsActions.append(SavingsAction(date: .now, kind: .addedDealToList)) }
         }
-        markActive()
         track("grocery_list_updated", ["recipe": recipe.id])
     }
 
@@ -681,7 +680,6 @@ final class AppStore {
             }
             d.savingsActions.append(SavingsAction(date: .now, kind: .addedDealToList))
         }
-        markActive()
         track("deal_added_to_list", ["deal": deal.id])
     }
 
@@ -752,7 +750,6 @@ final class AppStore {
         let p = price(for: recipe)
         let log = CookLog(recipeId: recipe.id, date: .now, madeWithDeal: p.dealCount > 0, savings: estimatedSavings(for: recipe))
         mutate { $0.cookLogs.append(log) }
-        markActive()
         track("recipe_cooked", ["recipe": recipe.id])
         return log
     }

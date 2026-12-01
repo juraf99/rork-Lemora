@@ -74,7 +74,7 @@ struct DiscoverView: View {
             }
             Spacer(minLength: 8)
             Button { path.append(Route.streaks) } label: {
-                StreakPill(days: store.wiseStreakDays)
+                StreakPill(days: store.wiseStreakDays, lit: store.streakTodayDone)
             }
             .buttonStyle(BWPressableStyle())
         }

@@ -168,21 +168,22 @@ enum GrowthStage {
 
 struct StreakPill: View {
     let days: Int
+    var lit: Bool = true
 
     var body: some View {
         HStack(spacing: 6) {
-            Image(GrowthStage.forDays(days).imageName)
-                .resizable().scaledToFit().frame(width: 22, height: 22)
-            Text(days == 1 ? String(localized: "1 day") : String(localized: "\(days) days"))
-                .font(.bw(.subheadline, weight: .bold))
+            FlameGlyph(size: 22, lit: lit)
+            Text("\(days)")
+                .font(.bw(.subheadline, weight: .heavy))
                 .monospacedDigit()
-                .foregroundStyle(BW.ink)
+                .foregroundStyle(lit ? StreakArt.orangeDeep : Color(hex: 0x8F887C))
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
-        .background(BW.leafSoft, in: .capsule)
+        .background(lit ? Color(hex: 0xFFEBCC) : Color(hex: 0xEFEAE1), in: .capsule)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(Text("Wise Streak: \(days) days"))
+        .accessibilityLabel(Text(lit ? lemoraText("Streak: \(days) days, today done", fr: "Série : \(days) jours, aujourd'hui fait", es: "Racha: \(days) días, hoy hecho")
+                                     : lemoraText("Streak: \(days) days, swipe today to keep it", fr: "Série : \(days) jours, swipe aujourd'hui pour la garder", es: "Racha: \(days) días, desliza hoy para mantenerla")))
     }
 }
 

@@ -21,6 +21,7 @@ enum Route: Hashable {
 struct MainTabView: View {
     @Environment(AppStore.self) private var store
     @State private var tab: AppTab = .discover
+    @State private var celebration: StreakCelebration?
 
     var body: some View {
         TabView(selection: $tab) {
@@ -49,6 +50,23 @@ struct MainTabView: View {
         }
         .animation(.snappy, value: store.checkingNewArea)
         .sensoryFeedback(.success, trigger: store.checkingNewArea) { old, new in old && !new }
+        .overlay {   // the streak celebration: the fire takes the screen on the swipe that completes the day
+            if let celebration {
+                StreakCelebrationView(model: celebration) {
+                    withAnimation(.easeOut(duration: 0.3)) { self.celebration = nil }
+                }
+                .transition(.opacity)
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .lemoraStreakCelebrate)) { note in
+            let to = note.userInfo?["to"] as? Int ?? store.wiseStreakDays
+            let week = store.wiseWeek
+            celebration = StreakCelebration(from: note.userInfo?["from"] as? Int ?? max(0, to - 1), to: to,
+                                            dayLabels: week.map(\.label), todayIndex: week.firstIndex(where: \.isToday) ?? 0)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .lemoraShowDiscover)) { _ in
+            tab = .discover
+        }
     }
 
     /// Discover stays a system tab icon, drawn yellow so the main mark reads in the centre.
