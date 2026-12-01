@@ -1131,19 +1131,28 @@ struct OB3RecipeDetail: View {
                         .background(OB.mint, in: .capsule)
                     }
 
-                    Text("Ingredients").font(OB.font(19, 800)).foregroundStyle(OB.ink).padding(.top, 6)
-                    VStack(alignment: .leading, spacing: 10) {
-                        ForEach(Array(r.ingredients.enumerated()), id: \.offset) { _, ing in
-                            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                                Circle().fill(OB.lemon).frame(width: 7, height: 7)
-                                Text(verbatim: ing.rawText).font(OB.font(15, 600)).foregroundStyle(OB.ink)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }
+                    // Same rows as the app's recipe page: Lemora's ingredient name, the amount, and this week's deal
+                    // at the stores picked earlier in the onboarding (store tag, regular price crossed out).
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("Ingredients").font(OB.font(19, 800)).foregroundStyle(OB.ink)
+                        Spacer()
+                        if pick.price.savings > 0.01, let regular = pick.price.regularTotal {
+                            Text(Money.format(regular)).font(OB.font(13, 600)).monospacedDigit()
+                                .strikethrough().foregroundStyle(OB.sub)
+                        }
+                        Text(pick.price.total.map { "~\(Money.format($0)) total" } ?? String(localized: "Price unknown"))
+                            .font(OB.font(15, 800)).monospacedDigit()
+                            .foregroundStyle(pick.price.savings > 0.01 ? OB.mintText : OB.sub)
+                    }
+                    .padding(.top, 6)
+                    VStack(spacing: 0) {
+                        ForEach(Array(pick.price.lines.enumerated()), id: \.offset) { idx, line in
+                            ingredientRow(line)
+                            if idx < pick.price.lines.count - 1 { Divider().padding(.leading, 60) }
                         }
                     }
-                    .padding(16)
-                    .frame(maxWidth: .infinity, alignment: .leading)
                     .background(.white, in: .rect(cornerRadius: 20))
+                    .clipShape(.rect(cornerRadius: 20))
 
                     if !r.steps.isEmpty {
                         Text("Steps").font(OB.font(19, 800)).foregroundStyle(OB.ink).padding(.top, 6)
@@ -1178,6 +1187,36 @@ struct OB3RecipeDetail: View {
             .padding(16)
             .accessibilityLabel(Text("Close"))
         }
+    }
+
+    @ViewBuilder
+    private func ingredientRow(_ line: PriceLine) -> some View {
+        let onSale = line.deal != nil && line.savings > 0.01
+        HStack(spacing: 12) {
+            IngredientThumb(ingredientId: line.ingredientId, size: 34)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(verbatim: ProductNaming.ingredientName(line.ingredientId)).font(OB.font(15, 700)).foregroundStyle(OB.ink)
+                HStack(spacing: 6) {
+                    Text(line.unit.format(line.quantity)).font(OB.font(13, 500)).foregroundStyle(OB.sub)
+                    if onSale, let deal = line.deal {
+                        StoreChip(retailerId: deal.retailerId, name: deal.retailerDisplayName)
+                    }
+                }
+            }
+            Spacer()
+            if onSale {
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(Money.format(line.regularCost)).font(OB.font(12, 600)).monospacedDigit()
+                        .strikethrough().foregroundStyle(OB.sub)
+                    Text(Money.format(line.cost)).font(OB.font(16, 800)).monospacedDigit().foregroundStyle(OB.mintText)
+                }
+            } else {
+                Text(Money.format(line.cost)).font(OB.font(14, 600)).monospacedDigit().foregroundStyle(OB.sub)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(onSale ? OB.mint : Color.clear)
     }
 
     private func stat(_ icon: String, _ value: String, _ label: String) -> some View {
