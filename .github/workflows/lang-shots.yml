@@ -51,7 +51,8 @@ jobs:
           ob() { xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
                  xcrun simctl launch "$UDID" "$BID" -LemoraOBScreen "$2" -lemoraAppLanguage "$1"; sleep "$3"
                  xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/$1-$4.png"; }
-          for L in none; do
+          xcrun simctl launch "$UDID" "$BID" -LemoraOBScreen landing -lemoraAppLanguage fr; sleep 12
+          for L in fr es; do
             ob $L landing 7 01-landing
             ob $L zip_ca_typed 6 02-zip
             ob $L finding 3 03-finding
