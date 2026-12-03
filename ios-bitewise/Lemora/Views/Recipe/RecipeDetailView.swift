@@ -336,7 +336,7 @@ struct RecipeDetailView: View {
                         .font(.bw(.footnote, weight: .medium)).monospacedDigit()
                         .strikethrough().foregroundStyle(BW.inkSecondary)
                 }
-                Text(price.total.map { "~\(Money.format($0)) total" } ?? String(localized: "Price unknown"))
+                Text(verbatim: price.total.map { lemoraFormat("~%@ total", Money.format($0)) } ?? lemoraLocalized("Price unknown"))
                     .font(.bw(.subheadline, weight: .heavy)).monospacedDigit()
                     .foregroundStyle(hasSavings ? BW.leafDeep : BW.inkSecondary)
             }

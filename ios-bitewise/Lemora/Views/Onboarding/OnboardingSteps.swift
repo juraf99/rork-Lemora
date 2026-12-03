@@ -318,7 +318,7 @@ struct OBStepScreen: View {
 
             Button { primary() } label: {
                 ZStack {
-                    Text(verbatim: buttonTitle)
+                    Text(buttonTitle)
                         .font(OB.font(17, 800))
                         .foregroundStyle(m.canContinue ? OB.ink : OB.disabledText)
                         .opacity(m.codeChecking ? 0 : 1)
@@ -1413,7 +1413,7 @@ struct OBBudgetStep: View {
                     Text(verbatim: OnboardingModel.money(30)); Spacer(); Text(verbatim: OnboardingModel.money(1000))
                 }
                 .font(OB.font(11, 400)).foregroundStyle(OB.faint)
-                Text("Typical for \(people): \(OnboardingModel.money(Double(lo)))–\(OnboardingModel.money(Double(hi))) / week")
+                Text(verbatim: lemoraFormat("Typical for %@: %@–%@ / week", people, OnboardingModel.money(Double(lo)), OnboardingModel.money(Double(hi))))
                     .font(OB.font(12, 600)).foregroundStyle(OB.muted)
                     .padding(.top, 10)
             }

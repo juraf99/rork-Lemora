@@ -15,6 +15,16 @@ extension Text {
     }
 }
 
+/// A UI text built from values: the template ("%@" placeholders, in order) is looked up in the catalog, then filled.
+nonisolated func lemoraFormat(_ template: String, _ args: String...) -> String {
+    var out = lemoraLocalized(template)
+    for arg in args {
+        guard let range = out.range(of: "%@") else { break }
+        out.replaceSubrange(range, with: arg)
+    }
+    return out
+}
+
 /// Formats dates and numbers in the language picked in the app, not the iPhone's language.
 enum AppFormat {
     static var locale: Locale { AppLanguage.current.locale }

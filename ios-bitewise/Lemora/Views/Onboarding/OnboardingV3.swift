@@ -266,7 +266,7 @@ struct OB3CodeKeyboard: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Text(verbatim: full ? "All set" : (wantsLetter ? "Next: a letter" : "Next: a number"))
+                Text(full ? "All set" : (wantsLetter ? "Next: a letter" : "Next: a number"))
                     .font(OB.font(13, 700))
                     .foregroundStyle(full ? OB.green : OB.sub)
                 Spacer()
@@ -415,7 +415,7 @@ struct OB3FindingScreen: View {
             OB3BrandBar()
             Spacer(minLength: 0)
             map
-            OBText("Finding grocery stores near \(postal)", 26, 800, tracking: -0.02, align: .center)
+            OBText(lemoraFormat("Finding grocery stores near %@", postal), 26, 800, tracking: -0.02, align: .center)
                 .padding(.top, 30)
             HStack(spacing: 8) {
                 if done {
@@ -423,7 +423,7 @@ struct OB3FindingScreen: View {
                 } else {
                     ProgressView().controlSize(.small).tint(OB.sub)
                 }
-                Text(verbatim: shown == 1 ? "1 store found" : "\(shown) stores found")
+                Text(verbatim: shown == 1 ? lemoraLocalized("1 store found") : lemoraFormat("%@ stores found", "\(shown)"))
                     .font(OB.font(14, 700))
                     .foregroundStyle(OB.sub)
                     .contentTransition(.numericText())
@@ -658,7 +658,7 @@ struct OB3StoresStep: View {
                 Text(verbatim: "+").font(OB.font(30, 800)).foregroundStyle(OB.green)
                 Text("Other").font(OB.font(14, 800)).foregroundStyle(OB.ink)
                 if count > 0 {
-                    Text(verbatim: "\(count) more").font(OB.font(11.5, 600)).foregroundStyle(OB.sub)
+                    Text(verbatim: lemoraFormat("%@ more", "\(count)")).font(OB.font(11.5, 600)).foregroundStyle(OB.sub)
                 }
             }
             .frame(maxWidth: .infinity)
@@ -690,7 +690,7 @@ struct OB3PeopleStep: View {
                         .frame(minWidth: 140)
                     stepper("+", enabled: n < 10) { m.setHousehold(n + 1) }
                 }
-                Text(verbatim: n == 1 ? "person" : "people").font(OB.font(17, 700)).foregroundStyle(OB.sub)
+                Text(n == 1 ? "person" : "people").font(OB.font(17, 700)).foregroundStyle(OB.sub)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 26)
@@ -758,7 +758,7 @@ struct OB3KitchenStep: View {
                             .font(.system(size: 38))
                             .frame(width: 64, height: 64)
                             .background(on ? OB.sunSoft : OB.tileIcon, in: .circle)
-                        Text(verbatim: item.name).font(OB.font(12.5, 700)).foregroundStyle(OB.ink)
+                        Text(item.name).font(OB.font(12.5, 700)).foregroundStyle(OB.ink)
                             .lineLimit(1).minimumScaleFactor(0.75)
                     }
                     .padding(.horizontal, 8).padding(.top, 12).padding(.bottom, 10)
@@ -781,14 +781,14 @@ struct OB3BudgetStep: View {
         let cheapest = m.a.cheapest == true
         VStack(spacing: 16) {
             VStack(spacing: 2) {
-                Text(verbatim: cheapest ? "Cheapest" : OnboardingModel.money(Double(min(400, m.a.budget))))
+                Text(verbatim: cheapest ? lemoraLocalized("Cheapest") : OnboardingModel.money(Double(min(400, m.a.budget))))
                     .font(OB.font(cheapest ? 62 : 84, 800))
                     .tracking(-3)
                     .monospacedDigit()
                     .foregroundStyle(OB.ink)
                     .contentTransition(.numericText())
                     .lineLimit(1).minimumScaleFactor(0.6)
-                Text(verbatim: cheapest ? "I’ll find the lowest-cost week near you" : "per week")
+                Text(cheapest ? "I’ll find the lowest-cost week near you" : "per week")
                     .font(OB.font(14, 600)).foregroundStyle(OB.sub)
                 Slider(value: Binding(get: { Double(min(400, max(30, m.a.budget))) }, set: { m.setBudget(Int($0)) }),
                        in: 30...400, step: 5,
@@ -847,9 +847,9 @@ struct OB3PlanScreen: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text("You could save").font(OB.font(13, 700)).foregroundStyle(.white.opacity(0.7))
                         (Text(verbatim: OnboardingModel.money(Double(est.annual))).font(OB.font(46, 800)).foregroundColor(OB.lemon)
-                         + Text(verbatim: " / year").font(OB.font(18, 800)).foregroundColor(.white.opacity(0.8)))
+                         + Text(verbatim: lemoraLocalized(" / year")).font(OB.font(18, 800)).foregroundColor(.white.opacity(0.8)))
                             .tracking(-1.2)
-                        Text(verbatim: "≈ \(OnboardingModel.money(Double(est.weekly))) every week")
+                        Text(verbatim: lemoraFormat("≈ %@ every week", OnboardingModel.money(Double(est.weekly))))
                             .font(OB.font(13, 700)).foregroundStyle(.white.opacity(0.7))
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -862,7 +862,7 @@ struct OB3PlanScreen: View {
                             Text("Your recipes this week").font(OB.font(18, 800)).foregroundStyle(OB.ink)
                             Spacer()
                             Button { showAll = true } label: {
-                                Text(verbatim: "See all \(picks.count) →").font(OB.font(14, 800)).foregroundStyle(OB.green)
+                                Text(verbatim: lemoraFormat("See all %@ →", "\(picks.count)")).font(OB.font(14, 800)).foregroundStyle(OB.green)
                             }
                             .buttonStyle(.plain)
                         }
@@ -940,17 +940,17 @@ struct OB3PlanScreen: View {
         for id in m.selectedGoals {
             if let g = OBCatalog.goals.first(where: { $0.id == id }) { out.append("🎯 " + lemoraLocalized(g.label)) }
         }
-        out.append(a.diets.contains("none") ? "🍽️ I eat everything" : "🥗 " + m.dietList.joined(separator: " + "))
-        out.append(a.noAllergy || a.allergies.isEmpty ? "✅ No allergies" : "🚫 " + a.allergies.map { m.allergenName($0) }.joined(separator: ", "))
+        out.append(a.diets.contains("none") ? "🍽️ " + lemoraLocalized("I eat everything") : "🥗 " + m.dietList.joined(separator: " + "))
+        out.append(a.noAllergy || a.allergies.isEmpty ? "✅ " + lemoraLocalized("No allergies") : "🚫 " + a.allergies.map { m.allergenName($0) }.joined(separator: ", "))
         if !a.dislikes.isEmpty { out.append("👎 " + a.dislikes.map { lemoraLocalized($0.name) }.joined(separator: ", ")) }
         let n = max(1, a.household)
-        out.append(n == 1 ? "👤 Cooking for 1" : "👥 Cooking for \(n)")
-        if a.kidFriendly == true { out.append("🧒 Kid-friendly") }
-        out.append(a.cheapest == true ? "💸 Cheapest week" : "💵 \(OnboardingModel.money(Double(a.budget))) / week")
+        out.append(n == 1 ? "👤 " + lemoraLocalized("Cooking for 1") : "👥 " + lemoraFormat("Cooking for %@", "\(n)"))
+        if a.kidFriendly == true { out.append("🧒 " + lemoraLocalized("Kid-friendly")) }
+        out.append(a.cheapest == true ? "💸 " + lemoraLocalized("Cheapest week") : "💵 " + lemoraFormat("%@ / week", OnboardingModel.money(Double(a.budget))))
         if let loc = m.currentLocation {
-            out.append(a.stores.count == 1 ? "🛒 1 store near \(loc.postal)" : "🛒 \(a.stores.count) stores near \(loc.postal)")
+            out.append("🛒 " + (a.stores.count == 1 ? lemoraFormat("1 store near %@", loc.postal) : lemoraFormat("%@ stores near %@", "\(a.stores.count)", loc.postal)))
         }
-        if let pantry = a.pantry, !pantry.isEmpty { out.append("🧂 \(pantry.count) already at home") }
+        if let pantry = a.pantry, !pantry.isEmpty { out.append("🧂 " + lemoraFormat("%@ already at home", "\(pantry.count)")) }
         return out
     }
 }
@@ -963,6 +963,8 @@ struct OB3LockedScreen: View {
     @State private var showPrivacy = false
     @State private var restoring = false
     @State private var message: String?
+    @State private var showCode = false
+    @State private var codeInput = ""
 
     var body: some View {
         let first = store.planPreview(for: m.makeProfile(base: store.data.profile)).matches.first
@@ -981,6 +983,15 @@ struct OB3LockedScreen: View {
             store.track("locked_gate_viewed", ["stores": String(m.a.stores.count)])
         }
         .sheet(isPresented: $showPrivacy) { NavigationStack { PrivacyView() } }
+        .alert("Enter a code", isPresented: $showCode) {
+            TextField("CODE", text: $codeInput)
+                .textInputAutocapitalization(.characters)
+                .autocorrectionDisabled()
+            Button("Apply") { applyCode() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Creator or partner code.")
+        }
     }
 
     private func fakeHome(title: String?, image: String?) -> some View {
@@ -1000,7 +1011,7 @@ struct OB3LockedScreen: View {
                         if let image { FoodImage(name: image, height: 380, radius: 0) }
                     }
                     .clipShape(.rect(cornerRadius: 28))
-                Text(verbatim: title ?? "Your first recipe")
+                Text(verbatim: title ?? lemoraLocalized("Your first recipe"))
                     .font(OB.font(22, 800)).foregroundStyle(.white)
                     .shadow(color: .black.opacity(0.3), radius: 6)
                     .padding(20)
@@ -1016,10 +1027,10 @@ struct OB3LockedScreen: View {
     private var storeLine: String {
         let stores = m.a.stores
         let weekly = OnboardingModel.money(Double(m.estimate.weekly))
-        guard let first = stores.first else { return "Built from this week’s deals near you · save ≈ \(weekly)/week" }
+        guard let first = stores.first else { return lemoraFormat("Built from this week’s deals near you · save ≈ %@/week", weekly) }
         return stores.count > 1
-            ? "\(first) + \(stores.count - 1) more · save ≈ \(weekly)/week"
-            : "\(first) · save ≈ \(weekly)/week"
+            ? lemoraFormat("%@ + %@ more · save ≈ %@/week", first, "\(stores.count - 1)", weekly)
+            : lemoraFormat("%@ · save ≈ %@/week", first, weekly)
     }
 
     private var sheet: some View {
@@ -1062,6 +1073,14 @@ struct OB3LockedScreen: View {
             .font(OB.font(12.5, 600))
             .foregroundStyle(OB.faint)
             .padding(.top, 14)
+            Button("Have a code?") {
+                codeInput = ""
+                showCode = true
+            }
+            .buttonStyle(.plain)
+            .font(OB.font(12.5, 700))
+            .foregroundStyle(OB.faint)
+            .padding(.top, 8)
         }
         .padding(.horizontal, 24)
         .padding(.bottom, 12)
@@ -1074,6 +1093,19 @@ struct OB3LockedScreen: View {
         )
     }
 
+    /// "AD" restarts the onboarding in creator mode; any other code is checked as a creator code.
+    private func applyCode() {
+        if OnboardingModel.isAdCode(codeInput) {
+            m.startCreatorTake()
+            return
+        }
+        m.codeText = codeInput
+        Task { @MainActor in
+            await m.applyCreatorCode()
+            message = m.codeCheck == .unknown ? lemoraLocalized("This code doesn’t exist.") : lemoraLocalized("Code applied.")
+        }
+    }
+
     private func restore() async {
         restoring = true
         defer { restoring = false }
@@ -1082,9 +1114,9 @@ struct OB3LockedScreen: View {
         if store.isPremium {
             m.go(store.data.account?.userId != nil ? .done : .account)
         } else if ok {
-            message = "No active subscription found for this Apple ID."
+            message = lemoraLocalized("No active subscription found for this Apple ID.")
         } else {
-            message = "The restore didn’t go through. Please try again."
+            message = lemoraLocalized("The restore didn’t go through. Please try again.")
         }
     }
 }
@@ -1121,7 +1153,7 @@ struct OB3RecipeDetail: View {
                     }
                     if pick.price.savings > 0.01 {
                         Label {
-                            Text(verbatim: "Save \(Money.format(pick.price.savings)) with this week's deals")
+                            Text(verbatim: lemoraFormat("Save %@ with this week's deals", Money.format(pick.price.savings)))
                         } icon: {
                             Image(systemName: "tag.fill")
                         }
@@ -1140,7 +1172,7 @@ struct OB3RecipeDetail: View {
                             Text(Money.format(regular)).font(OB.font(13, 600)).monospacedDigit()
                                 .strikethrough().foregroundStyle(OB.sub)
                         }
-                        Text(pick.price.total.map { "~\(Money.format($0)) total" } ?? String(localized: "Price unknown"))
+                        Text(verbatim: pick.price.total.map { lemoraFormat("~%@ total", Money.format($0)) } ?? lemoraLocalized("Price unknown"))
                             .font(OB.font(15, 800)).monospacedDigit()
                             .foregroundStyle(pick.price.savings > 0.01 ? OB.mintText : OB.sub)
                     }
@@ -1223,7 +1255,7 @@ struct OB3RecipeDetail: View {
         VStack(spacing: 3) {
             Text(verbatim: icon).font(.system(size: 18))
             Text(verbatim: value).font(OB.font(16, 800)).foregroundStyle(OB.ink).lineLimit(1).minimumScaleFactor(0.7)
-            Text(verbatim: label).font(OB.font(11, 600)).foregroundStyle(OB.sub).lineLimit(1).minimumScaleFactor(0.7)
+            Text(label).font(OB.font(11, 600)).foregroundStyle(OB.sub).lineLimit(1).minimumScaleFactor(0.7)
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 12)
@@ -1273,8 +1305,8 @@ struct OB3AllRecipes: View {
                 Text(verbatim: "⏱ \(r.totalMinutes) min" + (r.nutrition.calories.map { " · \($0) kcal" } ?? ""))
                     .font(OB.font(12.5, 600)).foregroundStyle(OB.sub)
                 HStack(spacing: 8) {
-                    Text(verbatim: "\(Money.format(p.price.perServing)) / serving").font(OB.font(13, 800)).foregroundStyle(OB.ink)
-                    Text(verbatim: "\(p.matchPercent)% match").font(OB.font(11.5, 800)).foregroundStyle(OB.mintText)
+                    Text(verbatim: lemoraFormat("%@ / serving", Money.format(p.price.perServing))).font(OB.font(13, 800)).foregroundStyle(OB.ink)
+                    Text(verbatim: lemoraFormat("%@ match", "\(p.matchPercent)%")).font(OB.font(11.5, 800)).foregroundStyle(OB.mintText)
                         .padding(.horizontal, 8).padding(.vertical, 3).background(OB.mint, in: .capsule)
                 }
             }
@@ -1337,7 +1369,7 @@ struct OB3GenRecap: View {
         c.append(a.stores.isEmpty ? Card(emojis: ["🛒"], caption: String(localized: "Stores near you"))
                                   : Card(stores: Array(a.stores.prefix(2)), caption: a.stores.count > 2 ? String(localized: "+ \(a.stores.count - 2) more") : String(localized: "Your stores")))
         c.append(a.cheapest == true ? Card(emojis: ["🏷️"], caption: String(localized: "Cheapest week"))
-                                    : Card(emojis: ["💰"], caption: "\(OnboardingModel.money(Double(a.budget)))/week"))
+                                    : Card(emojis: ["💰"], caption: lemoraFormat("%@/week", OnboardingModel.money(Double(a.budget)))))
         let people = max(1, a.household)
         c.append(Card(emojis: Array(repeating: "🧑", count: min(people, 4)),
                       caption: people == 1 ? String(localized: "For 1 person") : String(localized: "For \(people) people")))
@@ -1400,10 +1432,10 @@ struct OB3PartnerIntro: View {
                 }
                 .scaleEffect(shown ? 1 : 0.5)
                 .opacity(shown ? 1 : 0)
-                Text(verbatim: "You're in!")
+                Text("You're in!")
                     .font(OB.font(32, 800)).tracking(-0.8).foregroundStyle(OB.ink)
                     .padding(.top, 24)
-                Text(verbatim: "Partner onboarding is on. Let's film it from the start.")
+                Text("Partner onboarding is on. Let's film it from the start.")
                     .font(OB.font(15, 600)).foregroundStyle(OB.sub)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 280)
