@@ -11,24 +11,24 @@ struct BuildingPlanView: View {
     @State private var percent: Double = 0
 
     private var tasks: [String] {
-        var lines: [String] = [String(localized: "Tuning meals for your goal: \(profile.goal.title.lowercased())")]
+        var lines: [String] = [lemoraL("Tuning meals for your goal: %@", "\(profile.goal.title.lowercased())")]
         let allergies = profile.allergyNames.sorted()
         if allergies.isEmpty {
-            lines.append(String(localized: "Checking every ingredient against your diet"))
+            lines.append(lemoraLocalized("Checking every ingredient against your diet"))
         } else {
-            lines.append(String(localized: "Blocking \(AppFormat.list(allergies.map { lemoraLocalized($0) })) in every recipe"))
+            lines.append(lemoraL("Blocking %@ in every recipe", "\(AppFormat.list(allergies.map { lemoraLocalized($0) }))"))
         }
-        lines.append(String(localized: "Matching \(preview.matches.count) recipes to your taste"))
+        lines.append(lemoraL("Matching %lld recipes to your taste", Int(preview.matches.count)))
         if preview.storeNames.isEmpty {
-            lines.append(String(localized: "Scanning this week's deals near you"))
+            lines.append(lemoraLocalized("Scanning this week's deals near you"))
         } else {
             let names = AppFormat.list(Array(preview.storeNames.prefix(2)))
-            lines.append(String(localized: "Scanning this week's deals at \(names)"))
+            lines.append(lemoraL("Scanning this week's deals at %@", "\(names)"))
         }
         if let budget = profile.weeklyBudget {
-            lines.append(String(localized: "Fitting your \(Money.format(budget))/week budget"))
+            lines.append(lemoraL("Fitting your %@/week budget", "\(Money.format(budget))"))
         } else {
-            lines.append(String(localized: "Keeping every meal budget-friendly"))
+            lines.append(lemoraLocalized("Keeping every meal budget-friendly"))
         }
         return lines
     }
@@ -132,15 +132,15 @@ struct PlanSummaryStep: View {
                 }
 
                 HStack(spacing: 10) {
-                    stat("\(preview.matches.count)", String(localized: "meals matched"))
-                    stat("\(preview.dealCount)", String(localized: "deals this week"))
-                    stat(preview.averagePerServing > 0 ? Money.format(preview.averagePerServing) : "—", String(localized: "avg / serving"))
+                    stat("\(preview.matches.count)", lemoraLocalized("meals matched"))
+                    stat("\(preview.dealCount)", lemoraLocalized("deals this week"))
+                    stat(preview.averagePerServing > 0 ? Money.format(preview.averagePerServing) : "—", lemoraLocalized("avg / serving"))
                 }
                 .opacity(appear ? 1 : 0)
                 .offset(y: appear ? 0 : 12)
 
                 if preview.matches.isEmpty {
-                    MascotTip(text: String(localized: "Your filters are strict, so I'm keeping things extra safe. New recipes are added every week."))
+                    MascotTip(text: lemoraLocalized("Your filters are strict, so I'm keeping things extra safe. New recipes are added every week."))
                 } else {
                     VStack(alignment: .leading, spacing: 10) {
                         Text("First meals picked for you").font(.bw(.headline, weight: .heavy)).foregroundStyle(BW.ink)
@@ -160,12 +160,12 @@ struct PlanSummaryStep: View {
                 }
 
                 VStack(spacing: 0) {
-                    row("target", String(localized: "Goal"), profile.goal.title)
-                    row("leaf", String(localized: "Diet"), profile.diets.map(\.title).sorted().joined(separator: ", "))
-                    row("hand.raised", String(localized: "Avoiding"), avoidText)
-                    row("storefront", String(localized: "Stores"), preview.storeNames.isEmpty ? "—" : preview.storeNames.joined(separator: ", "))
-                    row("dollarsign.circle", String(localized: "Budget"), profile.weeklyBudget.map { String(localized: "\(Money.format($0))/week") } ?? String(localized: "Flexible"))
-                    row("scalemass", String(localized: "Strategy"), profile.strategy.title, last: true)
+                    row("target", lemoraLocalized("Goal"), profile.goal.title)
+                    row("leaf", lemoraLocalized("Diet"), profile.diets.map(\.title).sorted().joined(separator: ", "))
+                    row("hand.raised", lemoraLocalized("Avoiding"), avoidText)
+                    row("storefront", lemoraLocalized("Stores"), preview.storeNames.isEmpty ? "—" : preview.storeNames.joined(separator: ", "))
+                    row("dollarsign.circle", lemoraLocalized("Budget"), profile.weeklyBudget.map { lemoraL("%@/week", "\(Money.format($0))") } ?? lemoraLocalized("Flexible"))
+                    row("scalemass", lemoraLocalized("Strategy"), profile.strategy.title, last: true)
                 }
                 .padding(.vertical, 4)
                 .bwCard()
@@ -186,7 +186,7 @@ struct PlanSummaryStep: View {
 
     private var avoidText: String {
         let items = profile.allergyNames.sorted() + profile.dislikeNames
-        return items.isEmpty ? String(localized: "Nothing") : items.joined(separator: ", ")
+        return items.isEmpty ? lemoraLocalized("Nothing") : items.joined(separator: ", ")
     }
 
     private func stat(_ value: String, _ label: String) -> some View {
@@ -252,7 +252,7 @@ struct WelcomeView: View {
 
             VStack(spacing: 16) {
                 Spacer()
-                ZestBubble(text: store.isPremium ? String(localized: "Let's eat well and save!") : String(localized: "Let's find your first meal!"),
+                ZestBubble(text: store.isPremium ? lemoraLocalized("Let's eat well and save!") : lemoraLocalized("Let's find your first meal!"),
                            isTalking: $talking)
                     .offset(x: 56)
                 ZestView(pose: .cheer, size: 190, hopEvery: 2.4, talking: talking)
@@ -263,14 +263,14 @@ struct WelcomeView: View {
                     .foregroundStyle(BW.ink)
                     .padding(.top, 8)
                 Text(store.isPremium
-                     ? String(localized: "Lemora Premium is unlocked. Your full plan is waiting.")
-                     : String(localized: "Your free plan is ready. You can unlock Premium anytime from Profile."))
+                     ? lemoraLocalized("Lemora Premium is unlocked. Your full plan is waiting.")
+                     : lemoraLocalized("Your free plan is ready. You can unlock Premium anytime from Profile."))
                     .font(.bw(.body, weight: .regular))
                     .foregroundStyle(BW.inkSecondary)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 12)
                 if let ends = store.data.trialEndsAt, store.isPremium {
-                    SoftChip(text: String(localized: "Free trial until \(AppFormat.longMonthDay(ends))"),
+                    SoftChip(text: lemoraL("Free trial until %@", "\(AppFormat.longMonthDay(ends))"),
                              symbol: "calendar", fill: BW.leafSoft, foreground: BW.leafDeep)
                 }
                 Spacer()

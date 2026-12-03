@@ -61,13 +61,13 @@ nonisolated enum TrialReminderService {
         let granted = (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
         guard granted, interval > 1 else { return false }
         let content = UNMutableNotificationContent()
-        content.title = String(localized: "Your Lemora free trial ends soon")
+        content.title = lemoraLocalized("Your Lemora free trial ends soon")
         if priceText.isEmpty {
-            content.body = String(localized: "Your free trial is ending. After that, the yearly plan starts unless you cancel in Settings.")
+            content.body = lemoraLocalized("Your free trial is ending. After that, the yearly plan starts unless you cancel in Settings.")
         } else if remainingDays == 1 {
-            content.body = String(localized: "Your free trial ends tomorrow. After that, \(priceText)/year starts unless you cancel in Settings.")
+            content.body = lemoraL("Your free trial ends tomorrow. After that, %@/year starts unless you cancel in Settings.", "\(priceText)")
         } else {
-            content.body = String(localized: "Your free trial ends in \(remainingDays) days. After that, \(priceText)/year starts unless you cancel in Settings.")
+            content.body = lemoraL("Your free trial ends in %lld days. After that, %@/year starts unless you cancel in Settings.", Int(remainingDays), "\(priceText)")
         }
         content.sound = .default
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)

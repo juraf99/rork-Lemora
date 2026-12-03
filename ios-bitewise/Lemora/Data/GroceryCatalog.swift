@@ -26,7 +26,7 @@ nonisolated enum RetailerCatalog {
     static let byId: [String: Retailer] = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
 
     static func name(_ id: String?) -> String {
-        guard let id else { return String(localized: "Any store") }
+        guard let id else { return lemoraLocalized("Any store") }
         return byId[id]?.name ?? learnedNames.get(id) ?? id
     }
 

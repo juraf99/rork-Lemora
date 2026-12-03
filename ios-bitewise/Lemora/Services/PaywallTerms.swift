@@ -39,22 +39,22 @@ nonisolated struct PaywallTerms: Sendable {
     }
 
     var ctaTitle: String {
-        guard pricesLoaded else { return String(localized: "Loading prices…") }
+        guard pricesLoaded else { return lemoraLocalized("Loading prices…") }
         switch trialDays {
-        case .some(7): return String(localized: "Start My Free Week")
-        case .some(let days): return String(localized: "Start My \(days)-Day Free Trial")
-        case .none: return String(localized: "Unlock My Full Plan")
+        case .some(7): return lemoraLocalized("Start My Free Week")
+        case .some(let days): return lemoraL("Start My %lld-Day Free Trial", Int(days))
+        case .none: return lemoraLocalized("Unlock My Full Plan")
         }
     }
 
     var footnote: String {
-        guard pricesLoaded else { return String(localized: "Prices load from the App Store.") }
+        guard pricesLoaded else { return lemoraLocalized("Prices load from the App Store.") }
         if let days = trialDays {
-            return String(localized: "Free for \(days) days, then \(annualPrice)\(currencySuffix)/year. Cancel anytime.")
+            return lemoraL("Free for %lld days, then %@%@/year. Cancel anytime.", Int(days), "\(annualPrice)", "\(currencySuffix)")
         }
         return annualSelected
-            ? String(localized: "\(annualPrice)\(currencySuffix)/year. Cancel anytime.")
-            : String(localized: "\(monthlyPrice)\(currencySuffix)/month. Cancel anytime.")
+            ? lemoraL("%@%@/year. Cancel anytime.", "\(annualPrice)", "\(currencySuffix)")
+            : lemoraL("%@%@/month. Cancel anytime.", "\(monthlyPrice)", "\(currencySuffix)")
     }
 }
 

@@ -36,7 +36,7 @@ final class AuthManager {
             return User(id: user.id, email: email, name: full.isEmpty ? nil : full, picture: user.imageUrl)
         } catch {
             if (error as? ASWebAuthenticationSessionError)?.code == .canceledLogin { return nil }
-            errorMessage = String(localized: "Sign in isn't available right now. Please try again.")
+            errorMessage = lemoraLocalized("Sign in isn't available right now. Please try again.")
             return nil
         }
     }

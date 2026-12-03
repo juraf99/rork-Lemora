@@ -14,29 +14,29 @@ nonisolated enum Goal: String, Codable, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .saveMoney: String(localized: "Save Money on Groceries")
-        case .eatHealthier: String(localized: "Eat Healthier")
-        case .loseWeight: String(localized: "Lose Weight")
-        case .buildMuscle: String(localized: "Build Muscle")
-        case .gainWeight: String(localized: "Gain Weight")
-        case .maintain: String(localized: "Maintain Weight")
-        case .discover: String(localized: "Discover Better Meals")
-        case .mealPrep: String(localized: "Meal Prep")
-        case .other: String(localized: "Something Else")
+        case .saveMoney: lemoraLocalized("Save Money on Groceries")
+        case .eatHealthier: lemoraLocalized("Eat Healthier")
+        case .loseWeight: lemoraLocalized("Lose Weight")
+        case .buildMuscle: lemoraLocalized("Build Muscle")
+        case .gainWeight: lemoraLocalized("Gain Weight")
+        case .maintain: lemoraLocalized("Maintain Weight")
+        case .discover: lemoraLocalized("Discover Better Meals")
+        case .mealPrep: lemoraLocalized("Meal Prep")
+        case .other: lemoraLocalized("Something Else")
         }
     }
 
     var subtitle: String {
         switch self {
-        case .saveMoney: String(localized: "Spend less every week")
-        case .eatHealthier: String(localized: "More balanced, whole meals")
-        case .loseWeight: String(localized: "Lighter meals that still fill you up")
-        case .buildMuscle: String(localized: "Protein-packed meals")
-        case .gainWeight: String(localized: "Hearty, satisfying meals")
-        case .maintain: String(localized: "Keep things steady")
-        case .discover: String(localized: "New favorites every week")
-        case .mealPrep: String(localized: "Cook once, eat all week")
-        case .other: String(localized: "A bit of everything")
+        case .saveMoney: lemoraLocalized("Spend less every week")
+        case .eatHealthier: lemoraLocalized("More balanced, whole meals")
+        case .loseWeight: lemoraLocalized("Lighter meals that still fill you up")
+        case .buildMuscle: lemoraLocalized("Protein-packed meals")
+        case .gainWeight: lemoraLocalized("Hearty, satisfying meals")
+        case .maintain: lemoraLocalized("Keep things steady")
+        case .discover: lemoraLocalized("New favorites every week")
+        case .mealPrep: lemoraLocalized("Cook once, eat all week")
+        case .other: lemoraLocalized("A bit of everything")
         }
     }
 
@@ -61,30 +61,30 @@ nonisolated enum Goal: String, Codable, CaseIterable, Identifiable, Sendable {
     /// Zesty's reaction when this goal is picked.
     var reaction: String {
         switch self {
-        case .saveMoney: String(localized: "Love it. Every plan will put savings first.")
-        case .eatHealthier: String(localized: "Fresh, balanced meals it is.")
-        case .loseWeight: String(localized: "I'll find lighter meals that still fill you up.")
-        case .buildMuscle: String(localized: "Protein-packed meals coming right up.")
-        case .gainWeight: String(localized: "Hearty, satisfying meals. I'm on it.")
-        case .maintain: String(localized: "Balanced meals to keep you steady.")
-        case .discover: String(localized: "Ooh, I love trying new things too!")
-        case .mealPrep: String(localized: "Batch-friendly meals that save you time.")
-        case .other: String(localized: "Got it!")
+        case .saveMoney: lemoraLocalized("Love it. Every plan will put savings first.")
+        case .eatHealthier: lemoraLocalized("Fresh, balanced meals it is.")
+        case .loseWeight: lemoraLocalized("I'll find lighter meals that still fill you up.")
+        case .buildMuscle: lemoraLocalized("Protein-packed meals coming right up.")
+        case .gainWeight: lemoraLocalized("Hearty, satisfying meals. I'm on it.")
+        case .maintain: lemoraLocalized("Balanced meals to keep you steady.")
+        case .discover: lemoraLocalized("Ooh, I love trying new things too!")
+        case .mealPrep: lemoraLocalized("Batch-friendly meals that save you time.")
+        case .other: lemoraLocalized("Got it!")
         }
     }
 
     /// Shown under the savings estimate: Lemora always helps save, plus the personal goal.
     var savingsReminder: String {
         switch self {
-        case .saveMoney: String(localized: "Saving money is your main goal, so every plan puts the best deals first.")
-        case .eatHealthier: String(localized: "Spend smarter while finding meals that fit the way you want to eat.")
-        case .loseWeight: String(localized: "Save on groceries while discovering meals aligned with your goal.")
-        case .buildMuscle: String(localized: "Save money while staying focused on building muscle.")
-        case .gainWeight: String(localized: "Save on groceries while eating hearty meals that support your goal.")
-        case .maintain: String(localized: "Save on groceries while keeping your meals balanced and steady.")
-        case .discover: String(localized: "Save on groceries while discovering meals you'll actually love.")
-        case .mealPrep: String(localized: "Save money and time with batch-friendly meals built around deals.")
-        case .other: String(localized: "Save on groceries with meals picked just for you.")
+        case .saveMoney: lemoraLocalized("Saving money is your main goal, so every plan puts the best deals first.")
+        case .eatHealthier: lemoraLocalized("Spend smarter while finding meals that fit the way you want to eat.")
+        case .loseWeight: lemoraLocalized("Save on groceries while discovering meals aligned with your goal.")
+        case .buildMuscle: lemoraLocalized("Save money while staying focused on building muscle.")
+        case .gainWeight: lemoraLocalized("Save on groceries while eating hearty meals that support your goal.")
+        case .maintain: lemoraLocalized("Save on groceries while keeping your meals balanced and steady.")
+        case .discover: lemoraLocalized("Save on groceries while discovering meals you'll actually love.")
+        case .mealPrep: lemoraLocalized("Save money and time with batch-friendly meals built around deals.")
+        case .other: lemoraLocalized("Save on groceries with meals picked just for you.")
         }
     }
 }
@@ -98,43 +98,43 @@ nonisolated enum DietPreference: String, Codable, CaseIterable, Identifiable, Se
 
     var title: String {
         switch self {
-        case .everything: String(localized: "No Specific Diet")
-        case .plantBased: String(localized: "Plant-Based")
-        case .wholeFood: String(localized: "Whole-Food Focused")
-        case .mediterranean: String(localized: "Mediterranean")
-        case .flexitarian: String(localized: "Flexitarian")
-        case .pescatarian: String(localized: "Pescatarian")
-        case .vegetarian: String(localized: "Vegetarian")
-        case .vegan: String(localized: "Vegan")
-        case .lowCarb: String(localized: "Low Carb")
-        case .keto: String(localized: "Keto")
-        case .highProtein: String(localized: "High Protein")
-        case .glutenFree: String(localized: "Gluten-Free")
-        case .lactoseFree: String(localized: "Lactose-Free")
-        case .dairyFree: String(localized: "Dairy-Free")
-        case .halal: String(localized: "Halal")
-        case .kosher: String(localized: "Kosher")
+        case .everything: lemoraLocalized("No Specific Diet")
+        case .plantBased: lemoraLocalized("Plant-Based")
+        case .wholeFood: lemoraLocalized("Whole-Food Focused")
+        case .mediterranean: lemoraLocalized("Mediterranean")
+        case .flexitarian: lemoraLocalized("Flexitarian")
+        case .pescatarian: lemoraLocalized("Pescatarian")
+        case .vegetarian: lemoraLocalized("Vegetarian")
+        case .vegan: lemoraLocalized("Vegan")
+        case .lowCarb: lemoraLocalized("Low Carb")
+        case .keto: lemoraLocalized("Keto")
+        case .highProtein: lemoraLocalized("High Protein")
+        case .glutenFree: lemoraLocalized("Gluten-Free")
+        case .lactoseFree: lemoraLocalized("Lactose-Free")
+        case .dairyFree: lemoraLocalized("Dairy-Free")
+        case .halal: lemoraLocalized("Halal")
+        case .kosher: lemoraLocalized("Kosher")
         }
     }
 
     var subtitle: String {
         switch self {
-        case .everything: String(localized: "Everything's on the menu")
-        case .plantBased: String(localized: "Only foods from plants")
-        case .wholeFood: String(localized: "Minimally processed")
-        case .mediterranean: String(localized: "Veggies, fish, olive oil")
-        case .flexitarian: String(localized: "Mostly plants, some meat")
-        case .pescatarian: String(localized: "Fish, no meat")
-        case .vegetarian: String(localized: "No meat or fish")
-        case .vegan: String(localized: "No animal products")
-        case .lowCarb: String(localized: "Fewer carbs")
-        case .keto: String(localized: "Very low carb")
-        case .highProtein: String(localized: "Protein first")
-        case .glutenFree: String(localized: "No gluten")
-        case .lactoseFree: String(localized: "No lactose")
-        case .dairyFree: String(localized: "No dairy at all")
-        case .halal: String(localized: "No pork")
-        case .kosher: String(localized: "No pork or shellfish")
+        case .everything: lemoraLocalized("Everything's on the menu")
+        case .plantBased: lemoraLocalized("Only foods from plants")
+        case .wholeFood: lemoraLocalized("Minimally processed")
+        case .mediterranean: lemoraLocalized("Veggies, fish, olive oil")
+        case .flexitarian: lemoraLocalized("Mostly plants, some meat")
+        case .pescatarian: lemoraLocalized("Fish, no meat")
+        case .vegetarian: lemoraLocalized("No meat or fish")
+        case .vegan: lemoraLocalized("No animal products")
+        case .lowCarb: lemoraLocalized("Fewer carbs")
+        case .keto: lemoraLocalized("Very low carb")
+        case .highProtein: lemoraLocalized("Protein first")
+        case .glutenFree: lemoraLocalized("No gluten")
+        case .lactoseFree: lemoraLocalized("No lactose")
+        case .dairyFree: lemoraLocalized("No dairy at all")
+        case .halal: lemoraLocalized("No pork")
+        case .kosher: lemoraLocalized("No pork or shellfish")
         }
     }
 
@@ -205,7 +205,7 @@ nonisolated enum DietRules {
             return Resolution(diets: set, note: nil)
         }
         if let parent = set.first(where: { implies($0, diet) }) {
-            return Resolution(diets: set, note: String(localized: "\(parent.title) meals are already \(diet.title.lowercased()), so you're covered."))
+            return Resolution(diets: set, note: lemoraL("%@ meals are already %@, so you're covered.", "\(parent.title)", "\(diet.title.lowercased())"))
         }
         let redundant = set.filter { implies(diet, $0) }
         let replaced = set.filter { conflicts(diet, $0) }
@@ -214,9 +214,9 @@ nonisolated enum DietRules {
         set.insert(diet)
         var note: String? = nil
         if let old = replaced.first {
-            note = String(localized: "\(diet.title) replaces \(old.title). You can follow one eating style at a time.")
+            note = lemoraL("%@ replaces %@. You can follow one eating style at a time.", "\(diet.title)", "\(old.title)")
         } else if let old = redundant.first {
-            note = String(localized: "\(diet.title) already covers \(old.title.lowercased()).")
+            note = lemoraL("%@ already covers %@.", "\(diet.title)", "\(old.title.lowercased())")
         }
         return Resolution(diets: set, note: note)
     }
@@ -239,15 +239,15 @@ nonisolated enum Allergen: String, Codable, CaseIterable, Identifiable, Sendable
 
     var title: String {
         switch self {
-        case .peanuts: String(localized: "Peanuts")
-        case .treeNuts: String(localized: "Tree nuts")
-        case .milk: String(localized: "Milk")
-        case .egg: String(localized: "Egg")
-        case .fish: String(localized: "Fish")
-        case .shellfish: String(localized: "Shellfish")
-        case .soy: String(localized: "Soy")
-        case .wheat: String(localized: "Wheat")
-        case .sesame: String(localized: "Sesame")
+        case .peanuts: lemoraLocalized("Peanuts")
+        case .treeNuts: lemoraLocalized("Tree nuts")
+        case .milk: lemoraLocalized("Milk")
+        case .egg: lemoraLocalized("Egg")
+        case .fish: lemoraLocalized("Fish")
+        case .shellfish: lemoraLocalized("Shellfish")
+        case .soy: lemoraLocalized("Soy")
+        case .wheat: lemoraLocalized("Wheat")
+        case .sesame: lemoraLocalized("Sesame")
         }
     }
 
@@ -269,19 +269,19 @@ nonisolated enum Cuisine: String, Codable, CaseIterable, Identifiable, Sendable 
 
     var title: String {
         switch self {
-        case .italian: String(localized: "Italian")
-        case .mexican: String(localized: "Mexican")
-        case .japanese: String(localized: "Japanese")
-        case .korean: String(localized: "Korean")
-        case .indian: String(localized: "Indian")
-        case .greek: String(localized: "Greek")
-        case .middleEastern: String(localized: "Middle Eastern")
-        case .american: String(localized: "American")
-        case .french: String(localized: "French")
-        case .thai: String(localized: "Thai")
-        case .vietnamese: String(localized: "Vietnamese")
-        case .caribbean: String(localized: "Caribbean")
-        case .mediterranean: String(localized: "Mediterranean")
+        case .italian: lemoraLocalized("Italian")
+        case .mexican: lemoraLocalized("Mexican")
+        case .japanese: lemoraLocalized("Japanese")
+        case .korean: lemoraLocalized("Korean")
+        case .indian: lemoraLocalized("Indian")
+        case .greek: lemoraLocalized("Greek")
+        case .middleEastern: lemoraLocalized("Middle Eastern")
+        case .american: lemoraLocalized("American")
+        case .french: lemoraLocalized("French")
+        case .thai: lemoraLocalized("Thai")
+        case .vietnamese: lemoraLocalized("Vietnamese")
+        case .caribbean: lemoraLocalized("Caribbean")
+        case .mediterranean: lemoraLocalized("Mediterranean")
         }
     }
 }
@@ -293,11 +293,11 @@ nonisolated enum MealType: String, Codable, CaseIterable, Identifiable, Sendable
 
     var title: String {
         switch self {
-        case .breakfast: String(localized: "Breakfast")
-        case .lunch: String(localized: "Lunch")
-        case .dinner: String(localized: "Dinner")
-        case .snack: String(localized: "Snacks")
-        case .dessert: String(localized: "Desserts")
+        case .breakfast: lemoraLocalized("Breakfast")
+        case .lunch: lemoraLocalized("Lunch")
+        case .dinner: lemoraLocalized("Dinner")
+        case .snack: lemoraLocalized("Snacks")
+        case .dessert: lemoraLocalized("Desserts")
         }
     }
 
@@ -320,17 +320,17 @@ nonisolated enum ShoppingStrategy: String, Codable, CaseIterable, Identifiable, 
 
     var title: String {
         switch self {
-        case .convenience: String(localized: "One Store")
-        case .balanced: String(localized: "Balanced")
-        case .maximumSavings: String(localized: "Max Savings")
+        case .convenience: lemoraLocalized("One Store")
+        case .balanced: lemoraLocalized("Balanced")
+        case .maximumSavings: lemoraLocalized("Max Savings")
         }
     }
 
     var subtitle: String {
         switch self {
-        case .convenience: String(localized: "Keep it simple. Prefer one grocery store.")
-        case .balanced: String(localized: "Use another store when the savings are worth it.")
-        case .maximumSavings: String(localized: "Find the best deals across multiple stores.")
+        case .convenience: lemoraLocalized("Keep it simple. Prefer one grocery store.")
+        case .balanced: lemoraLocalized("Use another store when the savings are worth it.")
+        case .maximumSavings: lemoraLocalized("Find the best deals across multiple stores.")
         }
     }
 
@@ -344,9 +344,9 @@ nonisolated enum ShoppingStrategy: String, Codable, CaseIterable, Identifiable, 
 
     var reaction: String {
         switch self {
-        case .convenience: String(localized: "Simple and quick. One store it is.")
-        case .balanced: String(localized: "Smart. I'll only suggest a second store when it's worth it.")
-        case .maximumSavings: String(localized: "Deal hunter! I'll dig through every store you picked.")
+        case .convenience: lemoraLocalized("Simple and quick. One store it is.")
+        case .balanced: lemoraLocalized("Smart. I'll only suggest a second store when it's worth it.")
+        case .maximumSavings: lemoraLocalized("Deal hunter! I'll dig through every store you picked.")
         }
     }
 }
@@ -356,9 +356,9 @@ nonisolated enum StorePreference: String, Codable, Sendable {
 
     var title: String {
         switch self {
-        case .preferred: String(localized: "Preferred")
-        case .acceptable: String(localized: "Acceptable")
-        case .doNotRecommend: String(localized: "Don't recommend")
+        case .preferred: lemoraLocalized("Preferred")
+        case .acceptable: lemoraLocalized("Acceptable")
+        case .doNotRecommend: lemoraLocalized("Don't recommend")
         }
     }
 }
@@ -379,10 +379,10 @@ nonisolated enum ReferralSource: String, Codable, CaseIterable, Identifiable, Se
         case .facebook: "Facebook"
         case .google: "Google"
         case .appStore: "App Store"
-        case .friends: String(localized: "Friends or Family")
-        case .other: String(localized: "Other")
+        case .friends: lemoraLocalized("Friends or Family")
+        case .other: lemoraLocalized("Other")
         case .x: "X"
-        case .tv: String(localized: "TV")
+        case .tv: lemoraLocalized("TV")
         }
     }
 

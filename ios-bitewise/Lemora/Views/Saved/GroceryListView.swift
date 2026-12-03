@@ -6,9 +6,9 @@ struct GroceryListView: View {
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .store: String(localized: "Store")
-            case .category: String(localized: "Category")
-            case .recipe: String(localized: "Recipe")
+            case .store: lemoraLocalized("Store")
+            case .category: lemoraLocalized("Category")
+            case .recipe: lemoraLocalized("Recipe")
             }
         }
     }
@@ -27,10 +27,10 @@ struct GroceryListView: View {
         case .store:
             grouped = Dictionary(grouping: items) { RetailerCatalog.name($0.retailerId) }
         case .category:
-            grouped = Dictionary(grouping: items) { (IngredientCatalog.ingredient($0.ingredientId)?.category ?? CatalogIngredientInfo.info[$0.ingredientId]?.category)?.title ?? String(localized: "Other") }
+            grouped = Dictionary(grouping: items) { (IngredientCatalog.ingredient($0.ingredientId)?.category ?? CatalogIngredientInfo.info[$0.ingredientId]?.category)?.title ?? lemoraLocalized("Other") }
         case .recipe:
             grouped = Dictionary(grouping: items) { item in
-                item.recipeIds.first.flatMap { id in store.recipes.first { $0.id == id }?.title } ?? String(localized: "Deals")
+                item.recipeIds.first.flatMap { id in store.recipes.first { $0.id == id }?.title } ?? lemoraLocalized("Deals")
             }
         }
         return grouped.map { ($0.key, $0.value.sorted { !$0.isChecked && $1.isChecked }) }
@@ -58,8 +58,8 @@ struct GroceryListView: View {
                             .frame(maxWidth: .infinity, alignment: .trailing)
                             .padding(.horizontal, 20)
                             .padding(.top, 8)
-                        EmptyStateView(mascot: BWImage.mascotPeek, title: String(localized: "Your list is empty"),
-                                       message: String(localized: "Open a recipe and tap Add to Grocery List. Matching ingredients merge automatically."))
+                        EmptyStateView(mascot: BWImage.mascotPeek, title: lemoraLocalized("Your list is empty"),
+                                       message: lemoraLocalized("Open a recipe and tap Add to Grocery List. Matching ingredients merge automatically."))
                             .frame(maxHeight: .infinity)
                     }
                 } else {
@@ -78,7 +78,7 @@ struct GroceryListView: View {
                                 .listRowBackground(Color.clear)
                                 .listRowInsets(EdgeInsets(top: 8, leading: 4, bottom: 0, trailing: 4))
                             if keptAtHome > 0 {
-                                Text(String(localized: "\(keptAtHome) items skipped. You already have them at home."))
+                                Text(lemoraL("%lld items skipped. You already have them at home.", Int(keptAtHome)))
                                     .font(.bw(.footnote, weight: .semibold))
                                     .foregroundStyle(BW.leafDeep)
                                     .listRowBackground(Color.clear)
@@ -103,9 +103,9 @@ struct GroceryListView: View {
                             HStack(spacing: 12) {
                                 MascotView(name: BWImage.mascotCheer, size: 60, bob: true)
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(dealsInList > 0 ? String(localized: "Nice picks! You're saving with \(dealsInList) deals.") : String(localized: "Happy shopping!"))
+                                    Text(dealsInList > 0 ? lemoraL("Nice picks! You're saving with %lld deals.", Int(dealsInList)) : lemoraLocalized("Happy shopping!"))
                                         .font(.bw(.subheadline, weight: .bold)).foregroundStyle(BW.ink)
-                                    Text(estimatedTotal.map { String(localized: "Estimated total ~\(Money.format($0))") } ?? String(localized: "Estimated total unavailable"))
+                                    Text(estimatedTotal.map { lemoraL("Estimated total ~%@", "\(Money.format($0))") } ?? lemoraLocalized("Estimated total unavailable"))
                                         .font(.bw(.footnote, weight: .medium)).monospacedDigit().foregroundStyle(BW.inkSecondary)
                                 }
                             }

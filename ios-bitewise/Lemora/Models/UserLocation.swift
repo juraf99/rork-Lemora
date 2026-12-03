@@ -11,9 +11,9 @@ nonisolated enum SupportedCountry: String, Codable, CaseIterable, Identifiable, 
 
     var title: String {
         switch self {
-        case .canada: String(localized: "Canada")
-        case .unitedStates: String(localized: "United States")
-        case .australia: String(localized: "Australia")
+        case .canada: lemoraLocalized("Canada")
+        case .unitedStates: lemoraLocalized("United States")
+        case .australia: lemoraLocalized("Australia")
         }
     }
 
@@ -35,9 +35,9 @@ nonisolated enum SupportedCountry: String, Codable, CaseIterable, Identifiable, 
 
     var postalLabel: String {
         switch self {
-        case .canada: String(localized: "Postal Code")
-        case .unitedStates: String(localized: "ZIP Code")
-        case .australia: String(localized: "Postcode")
+        case .canada: lemoraLocalized("Postal Code")
+        case .unitedStates: lemoraLocalized("ZIP Code")
+        case .australia: lemoraLocalized("Postcode")
         }
     }
 
@@ -144,7 +144,7 @@ nonisolated struct UserLocation: Codable, Hashable, Sendable {
 
     /// "Montréal, QC · H2X" style summary.
     var displayText: String {
-        guard let country else { return String(localized: "Not set") }
+        guard let country else { return lemoraLocalized("Not set") }
         var parts: [String] = []
         if let city, !city.isEmpty { parts.append(city) }
         if let region { parts.append(region) }

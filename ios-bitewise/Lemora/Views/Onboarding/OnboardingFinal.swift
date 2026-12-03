@@ -153,25 +153,25 @@ struct OBGeneratingScreen: View {
     private var steps: [String] {
         let a = m.a
         let goal = lemoraLocalized(m.goalInfo.label)
-        var g = [String(localized: "Personalizing meals to your goal: \(goal)")]
-        g.append(a.diets.contains("none") ? String(localized: "No diet restrictions to apply")
-                                          : String(localized: "Matching your diet: \(m.dietList.joined(separator: " + "))"))
+        var g = [lemoraL("Personalizing meals to your goal: %@", "\(goal)")]
+        g.append(a.diets.contains("none") ? lemoraLocalized("No diet restrictions to apply")
+                                          : lemoraL("Matching your diet: %@", "\(m.dietList.joined(separator: " + "))"))
         if a.noAllergy || a.allergies.isEmpty {
-            g.append(String(localized: "No allergens to remove"))
+            g.append(lemoraLocalized("No allergens to remove"))
         } else {
-            g.append(a.allergies.count == 1 ? String(localized: "Removing 1 allergen") : String(localized: "Removing \(a.allergies.count) allergens"))
+            g.append(a.allergies.count == 1 ? lemoraLocalized("Removing 1 allergen") : lemoraL("Removing %lld allergens", Int(a.allergies.count)))
         }
         if !a.dislikes.isEmpty {
-            g.append(a.dislikes.count == 1 ? String(localized: "Avoiding 1 disliked food") : String(localized: "Avoiding \(a.dislikes.count) disliked foods"))
+            g.append(a.dislikes.count == 1 ? lemoraLocalized("Avoiding 1 disliked food") : lemoraL("Avoiding %lld disliked foods", Int(a.dislikes.count)))
         }
         if let loc = m.currentLocation {
-            g.append(a.stores.count == 1 ? String(localized: "Finding 1 store near \(loc.postal)") : String(localized: "Finding \(a.stores.count) stores near \(loc.postal)"))
+            g.append(a.stores.count == 1 ? lemoraL("Finding 1 store near %@", "\(loc.postal)") : lemoraL("Finding %lld stores near %@", Int(a.stores.count), "\(loc.postal)"))
         } else {
-            g.append(String(localized: "Finding stores near you"))
+            g.append(lemoraLocalized("Finding stores near you"))
         }
         let budget = OnboardingModel.money(Double(a.budget))
-        g.append(a.cheapest == true ? String(localized: "Building the cheapest week possible") : String(localized: "Applying your \(budget)/week budget"))
-        g.append(a.household == 1 ? String(localized: "Sizing recipes for 1 person") : String(localized: "Sizing recipes for \(a.household) people"))
+        g.append(a.cheapest == true ? lemoraLocalized("Building the cheapest week possible") : lemoraL("Applying your %@/week budget", "\(budget)"))
+        g.append(a.household == 1 ? lemoraLocalized("Sizing recipes for 1 person") : lemoraL("Sizing recipes for %lld people", Int(a.household)))
         return g
     }
 
@@ -307,10 +307,10 @@ struct OBSavingsScreen: View {
 
     /// "Estimate based on your $120/week budget, 3 stores and balanced shopping. …"
     private var estimateNote: String {
-        let base = m.a.noBudget ? String(localized: "a typical budget for \(m.a.household) people")
-                                : String(localized: "your \(OnboardingModel.money(Double(m.a.budget)))/week budget")
-        let stores = m.a.stores.count == 1 ? String(localized: "1 store") : String(localized: "\(m.a.stores.count) stores")
-        return String(localized: "Estimate based on \(base), \(stores) and \(m.strategyTitle.lowercased()) shopping. Actual savings depend on the deals available near you.")
+        let base = m.a.noBudget ? lemoraL("a typical budget for %lld people", Int(m.a.household))
+                                : lemoraL("your %@/week budget", "\(OnboardingModel.money(Double(m.a.budget)))")
+        let stores = m.a.stores.count == 1 ? lemoraLocalized("1 store") : lemoraL("%lld stores", Int(m.a.stores.count))
+        return lemoraL("Estimate based on %@, %@ and %@ shopping. Actual savings depend on the deals available near you.", "\(base)", "\(stores)", "\(m.strategyTitle.lowercased())")
     }
 
     private func chip(_ value: String, _ unit: String) -> some View {
@@ -380,7 +380,7 @@ struct OBPlanScreen: View {
             ("👎", "Dislikes", a.dislikes.isEmpty ? "None" : a.dislikes.map { lemoraLocalized($0.name) }.joined(separator: ", ")),
             ("🍽️", "Meals", m.mealList.joined(separator: ", ")),
             ("🛒", "Stores", a.stores.isEmpty ? "None yet" : a.stores.joined(separator: ", ")),
-            ("💵", "Budget", a.noBudget ? "No strict budget" : String(localized: "\(OnboardingModel.money(Double(a.budget))) / week")),
+            ("💵", "Budget", a.noBudget ? "No strict budget" : lemoraL("%@ / week", "\(OnboardingModel.money(Double(a.budget)))")),
             ("🧭", "Strategy", m.strategyTitle),
         ]
         let picks = Array(store.planPreview(for: m.makeProfile(base: store.data.profile)).matches.prefix(3))
@@ -647,7 +647,7 @@ struct OBVerifyScreen: View {
         VStack(alignment: .leading, spacing: 0) {
             OBBackButton(size: 38) { m.go(.email) }
             OBText("Check your email", 30, 800, tracking: -0.03).padding(.top, 22)
-            OBText(String(localized: "Enter the 6-digit code we sent to \(m.email)."), 14, 500, color: OB.muted).padding(.top, 6)
+            OBText(lemoraL("Enter the 6-digit code we sent to %@.", "\(m.email)"), 14, 500, color: OB.muted).padding(.top, 6)
             VStack(alignment: .leading, spacing: 10) {
                 TextField("", text: Binding(get: { m.code }, set: { m.code = String($0.filter(\.isNumber).prefix(6)) }),
                           prompt: Text("123456").foregroundStyle(OB.faint))
@@ -725,48 +725,48 @@ struct OBPaywallScreen: View {
     /// Copy from "Lemora Paywall 2.0". Prices are the App Store prices in the buyer's own currency.
     private var timeline: [(String, String, String)] {
         guard pricesReady else {
-            return [("🔓", String(localized: "Today"), String(localized: "Prices load from the App Store."))]
+            return [("🔓", lemoraLocalized("Today"), lemoraLocalized("Prices load from the App Store."))]
         }
         if annual, let days = trialDays {
             let reminderDay = TrialReminderService.reminderDay(forTrialDays: days)
             return [("🔓", "Today", "Everything unlocked: unlimited swipes, every deal"),
-                    ("🔔", String(localized: "Day \(reminderDay)"), "We’ll remind you before your free trial ends"),
-                    ("⭐", String(localized: "Day \(days)"), String(localized: "\(annualPrice)/year starts. Cancel anytime before."))]
+                    ("🔔", lemoraL("Day %lld", Int(reminderDay)), "We’ll remind you before your free trial ends"),
+                    ("⭐", lemoraL("Day %lld", Int(days)), lemoraL("%@/year starts. Cancel anytime before.", "\(annualPrice)"))]
         }
         if annual {
             // This Apple ID already used its free trial: no "free" promise, same three steps.
             return [("🔓", "Today", "Everything unlocked: unlimited swipes, every deal"),
-                    ("🔔", "Every year", String(localized: "\(annualPrice)/year, renews until you cancel")),
+                    ("🔔", "Every year", lemoraL("%@/year, renews until you cancel", "\(annualPrice)")),
                     ("⭐", "Anytime", "Cancel in Settings. You keep access until the end of your year.")]
         }
-        return [("🔓", "Today", String(localized: "Everything unlocked · \(monthlyPrice) billed")),
-                ("🔁", "Every month", String(localized: "Renews at \(monthlyPrice)")),
+        return [("🔓", "Today", lemoraL("Everything unlocked · %@ billed", "\(monthlyPrice)")),
+                ("🔁", "Every month", lemoraL("Renews at %@", "\(monthlyPrice)")),
                 ("✨", "Anytime", "Cancel in Settings in two taps")]
     }
 
     private var cta: String {
-        guard pricesReady else { return String(localized: "Loading prices…") }
+        guard pricesReady else { return lemoraLocalized("Loading prices…") }
         if annual {
-            if let days = trialDays { return String(localized: "START MY \(days)-DAY FREE TRIAL") }
-            return String(localized: "Continue · \(annualPrice)/yr")
+            if let days = trialDays { return lemoraL("START MY %lld-DAY FREE TRIAL", Int(days)) }
+            return lemoraL("Continue · %@/yr", "\(annualPrice)")
         }
-        return String(localized: "Continue · \(monthlyPrice)/mo")
+        return lemoraL("Continue · %@/mo", "\(monthlyPrice)")
     }
 
     private var legal: String {
-        guard pricesReady else { return String(localized: "Prices load from the App Store.") }
+        guard pricesReady else { return lemoraLocalized("Prices load from the App Store.") }
         if annual, let days = trialDays {
-            return String(localized: "\(days) days free, then \(annualPrice)/year (\(currencyCode)). We’ll remind you before your free trial ends.")
+            return lemoraL("%lld days free, then %@/year (%@). We’ll remind you before your free trial ends.", Int(days), "\(annualPrice)", "\(currencyCode)")
         }
-        return annual ? String(localized: "\(annualPrice) \(currencyCode)/year. Renews until cancelled.")
-                      : String(localized: "\(monthlyPrice) \(currencyCode)/month. Renews until cancelled.")
+        return annual ? lemoraL("%@ %@/year. Renews until cancelled.", "\(annualPrice)", "\(currencyCode)")
+                      : lemoraL("%@ %@/month. Renews until cancelled.", "\(monthlyPrice)", "\(currencyCode)")
     }
 
     private var paywallSub: String {
         let n = m.a.stores.count
-        if n == 0 { return String(localized: "Tailored to your goal, your diet and the stores near you.") }
-        return n == 1 ? String(localized: "Tailored to your goal, your diet and 1 store near you.")
-                      : String(localized: "Tailored to your goal, your diet and \(n) stores near you.")
+        if n == 0 { return lemoraLocalized("Tailored to your goal, your diet and the stores near you.") }
+        return n == 1 ? lemoraLocalized("Tailored to your goal, your diet and 1 store near you.")
+                      : lemoraL("Tailored to your goal, your diet and %lld stores near you.", Int(n))
     }
 
     var body: some View {
@@ -781,7 +781,7 @@ struct OBPaywallScreen: View {
                 OBText(paywallSub, 13.5, 400, color: OB.muted)
                     .padding(.top, 6).obIn(delay: 0.24, duration: 0.4)
                 if let creatorCode {
-                    Text(verbatim: "🎟️ " + String(localized: "Creator code \(creatorCode) applied"))
+                    Text(verbatim: "🎟️ " + lemoraL("Creator code %@ applied", "\(creatorCode)"))
                         .font(OB.font(12, 700)).foregroundStyle(OB.green)
                         .padding(.horizontal, 10).padding(.vertical, 6)
                         .background(OB.green.opacity(0.12), in: .capsule)
@@ -823,9 +823,9 @@ struct OBPaywallScreen: View {
                     .frame(maxHeight: 32)
 
                 VStack(spacing: 12) {
-                    planCard(id: "annual", name: "Yearly", price: annualPrice, unit: String(localized: "per year"),
-                             terms: pricesReady ? (trialDays.map { String(localized: "\($0) days free") } ?? "Billed yearly") : "…",
-                             badge: savePercent > 0 ? String(localized: "BEST VALUE · −\(savePercent)%") : "BEST VALUE")
+                    planCard(id: "annual", name: "Yearly", price: annualPrice, unit: lemoraLocalized("per year"),
+                             terms: pricesReady ? (trialDays.map { lemoraL("%lld days free", Int($0)) } ?? "Billed yearly") : "…",
+                             badge: savePercent > 0 ? lemoraL("BEST VALUE · −%lld%%", Int(savePercent)) : "BEST VALUE")
                     planCard(id: "monthly", name: "Monthly", price: monthlyPrice, unit: "per month", terms: "No trial", badge: nil)
                 }
                 .padding(.top, 11)
@@ -971,7 +971,7 @@ struct OBPaywallScreen: View {
 
     private func purchase() async {
         guard pricesReady else {
-            message = String(localized: "Subscriptions aren’t available right now. Please try again.")
+            message = lemoraLocalized("Subscriptions aren’t available right now. Please try again.")
             await sub.loadProducts()
             return
         }
@@ -986,7 +986,7 @@ struct OBPaywallScreen: View {
                 m.go(store.data.account?.userId != nil ? .done : .account)
             }
         } catch {
-            message = String(localized: "The purchase didn’t go through. Please try again.")
+            message = lemoraLocalized("The purchase didn’t go through. Please try again.")
         }
     }
 
@@ -995,9 +995,9 @@ struct OBPaywallScreen: View {
         if store.isPremium {
             m.go(store.data.account?.userId != nil ? .done : .account)
         } else if ok {
-            message = String(localized: "No active subscription found for this Apple ID.")
+            message = lemoraLocalized("No active subscription found for this Apple ID.")
         } else {
-            message = String(localized: "The restore didn’t go through. Please try again.")
+            message = lemoraLocalized("The restore didn’t go through. Please try again.")
         }
     }
 }
@@ -1093,9 +1093,9 @@ struct OBMergeSheet: View {
     private var mergeMessage: String {
         if let account = store.data.account {
             let first = account.name.split(separator: " ").first.map(String.init) ?? account.name
-            return String(localized: "Welcome back, \(first). You just answered the questions again. Keep your saved profile, or replace it with today’s answers.")
+            return lemoraL("Welcome back, %@. You just answered the questions again. Keep your saved profile, or replace it with today’s answers.", "\(first)")
         }
-        return String(localized: "Welcome back. You just answered the questions again. Keep your saved profile, or replace it with today’s answers.")
+        return lemoraLocalized("Welcome back. You just answered the questions again. Keep your saved profile, or replace it with today’s answers.")
     }
 
     var body: some View {

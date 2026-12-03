@@ -84,17 +84,17 @@ struct OnboardingFlowView: View {
 
     private var zestLine: String? {
         switch step {
-        case .goal: String(localized: "Hi, I'm Zesty! Let's build your plan together.")
-        case .birthDate: String(localized: "Just so my suggestions make sense for you.")
-        case .body: String(localized: "Only used to match meals to your goal.")
-        case .diet: String(localized: "How do you eat? I'll only show what fits.")
-        case .allergies: String(localized: "Safety first. No allergies? Just tap Continue.")
-        case .dislikes: String(localized: "Anything you never want to see? I'll hide it.")
-        case .location: String(localized: "Let's find the grocery stores near you.")
-        case .stores: String(localized: "Where do you usually shop?")
-        case .budget: String(localized: "Roughly what do you spend each week?")
-        case .strategy: String(localized: "Last one! How do you like to shop?")
-        case .account: String(localized: "Save your plan so it's always with you.")
+        case .goal: lemoraLocalized("Hi, I'm Zesty! Let's build your plan together.")
+        case .birthDate: lemoraLocalized("Just so my suggestions make sense for you.")
+        case .body: lemoraLocalized("Only used to match meals to your goal.")
+        case .diet: lemoraLocalized("How do you eat? I'll only show what fits.")
+        case .allergies: lemoraLocalized("Safety first. No allergies? Just tap Continue.")
+        case .dislikes: lemoraLocalized("Anything you never want to see? I'll hide it.")
+        case .location: lemoraLocalized("Let's find the grocery stores near you.")
+        case .stores: lemoraLocalized("Where do you usually shop?")
+        case .budget: lemoraLocalized("Roughly what do you spend each week?")
+        case .strategy: lemoraLocalized("Last one! How do you like to shop?")
+        case .account: lemoraLocalized("Save your plan so it's always with you.")
         case .building, .summary: nil
         }
     }
@@ -134,9 +134,9 @@ struct OnboardingFlowView: View {
 
     private var footerTitle: String {
         switch step {
-        case .strategy: String(localized: "Build My Plan")
-        case .summary: store.isSignedIn ? String(localized: "Continue") : String(localized: "Save My Plan")
-        default: String(localized: "Continue")
+        case .strategy: lemoraLocalized("Build My Plan")
+        case .summary: store.isSignedIn ? lemoraLocalized("Continue") : lemoraLocalized("Save My Plan")
+        default: lemoraLocalized("Continue")
         }
     }
 
@@ -291,7 +291,7 @@ struct GoalStep: View {
     @Binding var profile: UserProfile
 
     var body: some View {
-        StepScaffold(title: String(localized: "What's your main goal?"), subtitle: String(localized: "We'll tune every recommendation around it.")) {
+        StepScaffold(title: lemoraLocalized("What's your main goal?"), subtitle: lemoraLocalized("We'll tune every recommendation around it.")) {
             VStack(spacing: 10) {
                 ForEach(Goal.allCases) { goal in
                     OptionRow(title: goal.title, symbol: goal.symbol, selected: profile.goal == goal) {
@@ -308,7 +308,7 @@ struct HeardFromStep: View {
     @Binding var profile: UserProfile
 
     var body: some View {
-        StepScaffold(title: String(localized: "How did you hear about us?")) {
+        StepScaffold(title: lemoraLocalized("How did you hear about us?")) {
             ChipFlow(items: ReferralSource.onboardingCases) { source in
                 ChoiceChip(title: source.title, selected: profile.referralSource == source) { profile.referralSource = source }
             }
@@ -321,7 +321,7 @@ struct BirthDateStep: View {
     @State private var date: Date = Calendar.current.date(byAdding: .year, value: -28, to: .now) ?? .now
 
     var body: some View {
-        StepScaffold(title: String(localized: "When were you born?"), subtitle: String(localized: "Used only to keep suggestions sensible for you.")) {
+        StepScaffold(title: lemoraLocalized("When were you born?"), subtitle: lemoraLocalized("Used only to keep suggestions sensible for you.")) {
             DatePicker("Birth date", selection: $date, in: ...Date.now, displayedComponents: .date)
                 .datePickerStyle(.wheel)
                 .labelsHidden()
@@ -342,7 +342,7 @@ struct BodyStep: View {
     @State private var goalWeight: Double = 70
 
     var body: some View {
-        StepScaffold(title: String(localized: "A few quick numbers"), subtitle: String(localized: "Lemora is not medical advice. We only use this to suggest meals that fit your goal.")) {
+        StepScaffold(title: lemoraLocalized("A few quick numbers"), subtitle: lemoraLocalized("Lemora is not medical advice. We only use this to suggest meals that fit your goal.")) {
             Picker("Units", selection: $profile.usesMetric) {
                 Text("Metric").tag(true)
                 Text("Imperial").tag(false)
@@ -350,9 +350,9 @@ struct BodyStep: View {
             .pickerStyle(.segmented)
 
             VStack(spacing: 14) {
-                metricRow(String(localized: "Height"), value: $height, range: 130...220, format: heightText)
-                metricRow(String(localized: "Current weight"), value: $weight, range: 40...200, format: weightText)
-                metricRow(String(localized: "Goal weight"), value: $goalWeight, range: 40...200, format: weightText)
+                metricRow(lemoraLocalized("Height"), value: $height, range: 130...220, format: heightText)
+                metricRow(lemoraLocalized("Current weight"), value: $weight, range: 40...200, format: weightText)
+                metricRow(lemoraLocalized("Goal weight"), value: $goalWeight, range: 40...200, format: weightText)
             }
         }
         .onAppear {
@@ -432,7 +432,7 @@ struct DietStep: View {
     @Binding var profile: UserProfile
 
     var body: some View {
-        StepScaffold(title: String(localized: "How do you eat?"), subtitle: String(localized: "Pick all that apply.")) {
+        StepScaffold(title: lemoraLocalized("How do you eat?"), subtitle: lemoraLocalized("Pick all that apply.")) {
             VStack(spacing: 10) {
                 ForEach(DietPreference.allCases) { diet in
                     OptionRow(title: diet.title, selected: profile.diets.contains(diet), multi: true) { toggle(diet) }
@@ -457,13 +457,13 @@ struct AllergyStep: View {
     @State private var custom: String = ""
 
     var body: some View {
-        StepScaffold(title: String(localized: "Any allergies?"), subtitle: String(localized: "These are strict. Recipes that contain or may contain them are never recommended.")) {
+        StepScaffold(title: lemoraLocalized("Any allergies?"), subtitle: lemoraLocalized("These are strict. Recipes that contain or may contain them are never recommended.")) {
             ChipFlow(items: Allergen.allCases) { allergen in
                 ChoiceChip(title: allergen.title, selected: profile.allergies.contains(allergen)) {
                     if profile.allergies.contains(allergen) { profile.allergies.remove(allergen) } else { profile.allergies.insert(allergen) }
                 }
             }
-            CustomEntryField(placeholder: String(localized: "Add another allergy"), text: $custom) {
+            CustomEntryField(placeholder: lemoraLocalized("Add another allergy"), text: $custom) {
                 let value = custom.trimmingCharacters(in: .whitespaces)
                 guard !value.isEmpty, !profile.allergyRefs.contains(where: { $0.name.localizedCaseInsensitiveCompare(value) == .orderedSame }) else { return }
                 let id = value.lowercased().replacingOccurrences(of: " ", with: "_")
@@ -492,7 +492,7 @@ struct DislikeStep: View {
     }
 
     var body: some View {
-        StepScaffold(title: String(localized: "Any foods you never want to see?")) {
+        StepScaffold(title: lemoraLocalized("Any foods you never want to see?")) {
             ChipFlow(items: items) { item in
                 ChoiceChip(title: item, selected: profile.dislikeNames.contains(item)) {
                     if let index = profile.dislikedIngredients.firstIndex(where: { $0.name == item }) {
@@ -502,7 +502,7 @@ struct DislikeStep: View {
                     }
                 }
             }
-            CustomEntryField(placeholder: String(localized: "Search or add a food"), text: $custom) {
+            CustomEntryField(placeholder: lemoraLocalized("Search or add a food"), text: $custom) {
                 let value = custom.trimmingCharacters(in: .whitespaces).capitalized
                 guard !value.isEmpty, !profile.dislikeNames.contains(value) else { return }
                 profile.dislikedIngredients.append(ingredientRef(value))
@@ -550,7 +550,7 @@ struct CuisineStep: View {
     @Binding var profile: UserProfile
 
     var body: some View {
-        StepScaffold(title: String(localized: "Cuisines you love"), subtitle: String(localized: "Optional. We'll still surprise you with others.")) {
+        StepScaffold(title: lemoraLocalized("Cuisines you love"), subtitle: lemoraLocalized("Optional. We'll still surprise you with others.")) {
             ChipFlow(items: Cuisine.allCases) { cuisine in
                 ChoiceChip(title: cuisine.title, selected: profile.cuisines.contains(cuisine)) {
                     if profile.cuisines.contains(cuisine) { profile.cuisines.remove(cuisine) } else { profile.cuisines.insert(cuisine) }
@@ -566,9 +566,9 @@ struct BudgetStep: View {
     @State private var flexible: Bool = false
 
     var body: some View {
-        StepScaffold(title: String(localized: "What's your approximate grocery budget?")) {
+        StepScaffold(title: lemoraLocalized("What's your approximate grocery budget?")) {
             VStack(spacing: 16) {
-                Text(flexible ? String(localized: "Flexible") : "\(Money.format(amount)) / week")
+                Text(flexible ? lemoraLocalized("Flexible") : "\(Money.format(amount)) / week")
                     .font(.bw(size: 44, weight: .heavy))
                     .monospacedDigit()
                     .foregroundStyle(BW.ink)
@@ -582,7 +582,7 @@ struct BudgetStep: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text("People in your household").font(.bw(.headline)).foregroundStyle(BW.ink)
                 Stepper(value: $profile.householdSize, in: 1...10) {
-                    Text(profile.householdSize == 1 ? String(localized: "Just me") : String(localized: "\(profile.householdSize) people"))
+                    Text(profile.householdSize == 1 ? lemoraLocalized("Just me") : lemoraL("%lld people", Int(profile.householdSize)))
                         .font(.bw(.body, weight: .semibold))
                 }
             }
@@ -605,15 +605,15 @@ struct StoresStep: View {
     @State private var showSpecialty: Bool = false
 
     var body: some View {
-        StepScaffold(title: String(localized: "Where do you shop?"), subtitle: String(localized: "Pick as many as you like. Long-press to mark a store as preferred or one to avoid.")) {
-            SearchField(text: $query, placeholder: String(localized: "Search grocery stores"))
+        StepScaffold(title: lemoraLocalized("Where do you shop?"), subtitle: lemoraLocalized("Pick as many as you like. Long-press to mark a store as preferred or one to avoid.")) {
+            SearchField(text: $query, placeholder: lemoraLocalized("Search grocery stores"))
 
             if query.isEmpty {
-                group(String(localized: "Popular near you"), tier: .featured)
-                if showMore { group(String(localized: "More grocery stores"), tier: .more) }
-                else { revealButton(String(localized: "See more grocery stores")) { showMore = true } }
-                if showSpecialty { group(String(localized: "Specialty & local markets"), tier: .specialty) }
-                else { revealButton(String(localized: "Specialty & local markets")) { showSpecialty = true } }
+                group(lemoraLocalized("Popular near you"), tier: .featured)
+                if showMore { group(lemoraLocalized("More grocery stores"), tier: .more) }
+                else { revealButton(lemoraLocalized("See more grocery stores")) { showMore = true } }
+                if showSpecialty { group(lemoraLocalized("Specialty & local markets"), tier: .specialty) }
+                else { revealButton(lemoraLocalized("Specialty & local markets")) { showSpecialty = true } }
             } else {
                 grid(RetailerCatalog.all.filter { $0.name.localizedStandardContains(query) })
             }
@@ -695,13 +695,13 @@ struct StoreTile: View {
             Button("Don't recommend", systemImage: "hand.raised") { onChange(.doNotRecommend) }
             Button("Clear", systemImage: "xmark") { onChange(nil) }
         }
-        .accessibilityValue(Text(preference?.title ?? String(localized: "Not selected")))
+        .accessibilityValue(Text(preference?.title ?? lemoraLocalized("Not selected")))
     }
 
     private var caption: String {
         var parts: [String] = []
         if let preference { parts.append(preference.title) }
-        if retailer.membershipRequired { parts.append(String(localized: "Membership")) }
+        if retailer.membershipRequired { parts.append(lemoraLocalized("Membership")) }
         return parts.isEmpty ? " " : parts.joined(separator: " · ")
     }
 
@@ -756,7 +756,7 @@ struct StrategyStep: View {
     @Binding var profile: UserProfile
 
     var body: some View {
-        StepScaffold(title: String(localized: "How do you prefer to shop?")) {
+        StepScaffold(title: lemoraLocalized("How do you prefer to shop?")) {
             VStack(spacing: 10) {
                 ForEach(ShoppingStrategy.allCases) { s in
                     OptionRow(title: s.title, subtitle: s.subtitle, symbol: s.symbol, selected: profile.strategy == s) { profile.strategy = s }
@@ -783,7 +783,7 @@ struct LocationStep: View {
     @State private var location: LocationService = LocationService()
 
     var body: some View {
-        StepScaffold(title: String(localized: "Find deals near you")) {
+        StepScaffold(title: lemoraLocalized("Find deals near you")) {
             VStack(spacing: 18) {
                 Image(systemName: "location.circle.fill")
                     .font(.system(size: 64))
@@ -832,9 +832,9 @@ struct LocationStep: View {
 
     private var buttonTitle: String {
         switch location.state {
-        case .requesting: String(localized: "Finding you…")
-        case .resolved: String(localized: "Location found")
-        default: String(localized: "Use my location")
+        case .requesting: lemoraLocalized("Finding you…")
+        case .resolved: lemoraLocalized("Location found")
+        default: lemoraLocalized("Use my location")
         }
     }
 }

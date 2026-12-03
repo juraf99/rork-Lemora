@@ -3786,6 +3786,23 @@
         }
       }
     },
+    "Anything you don’t like?" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il y a des aliments que tu n’aimes pas ?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Hay algo que no te guste?"
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
     "Anything you never want to see? I'll hide it." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -9973,6 +9990,40 @@
           }
         }
       }
+    },
+    "Expires %@" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expire %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vence %@"
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "Expires %@ · Save forever with Premium" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expire %@ · Garde-le pour toujours avec Premium"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vence %@ · Guárdalo para siempre con Premium"
+          }
+        }
+      },
+      "extractionState" : "manual"
     },
     "External recipe" : {
       "extractionState" : "manual",
@@ -24520,6 +24571,23 @@
         }
       }
     },
+    "Strict filter. I’ll never show a recipe with these." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtre strict. Je ne te montrerai jamais une recette qui en contient."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtro estricto. Nunca te mostraré una receta que los contenga."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
     "Strict safety filter. Lemora never recommends a recipe containing these. Always check product labels." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -30105,6 +30173,23 @@
           }
         }
       }
+    },
+    "now" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "maintenant"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ahora"
+          }
+        }
+      },
+      "extractionState" : "manual"
     },
     "on this meal with %@ deals" : {
       "extractionState" : "manual",

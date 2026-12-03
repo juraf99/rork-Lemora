@@ -258,15 +258,15 @@ final class SubscriptionService {
             let discount = offer.discount
             if discount.paymentMode == .freeTrial {
                 return .promotional(
-                    title: String(localized: "A free period is on your plan"),
-                    detail: String(localized: "Take it before you cancel. Apple applies it to this subscription."))
+                    title: lemoraLocalized("A free period is on your plan"),
+                    detail: lemoraLocalized("Take it before you cancel. Apple applies it to this subscription."))
             }
             let price = discount.localizedPriceString
             return .promotional(
-                title: String(localized: "A lower price is on your plan"),
+                title: lemoraLocalized("A lower price is on your plan"),
                 detail: price.isEmpty
-                    ? String(localized: "Take it before you cancel. Apple applies it to this subscription.")
-                    : String(localized: "\(price) for the next period, instead of the regular price."))
+                    ? lemoraLocalized("Take it before you cancel. Apple applies it to this subscription.")
+                    : lemoraL("%@ for the next period, instead of the regular price.", "\(price)"))
         }
         if activePlanIsMonthly, annualPriceText != nil { return .yearly }
         return .stay

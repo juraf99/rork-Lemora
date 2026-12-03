@@ -18,11 +18,20 @@ extension Text {
 /// A UI text built from values: the template ("%@" placeholders, in order) is looked up in the catalog, then filled.
 nonisolated func lemoraFormat(_ template: String, _ args: String...) -> String {
     var out = lemoraLocalized(template)
+    // Translations can number their placeholders ("%1$@ … %2$@") to change the word order.
+    for (i, arg) in args.enumerated() { out = out.replacingOccurrences(of: "%\(i + 1)$@", with: arg) }
     for arg in args {
         guard let range = out.range(of: "%@") else { break }
         out.replaceSubrange(range, with: arg)
     }
     return out
+}
+
+/// A text with values, looked up in the language picked in the app. `String(localized:)` does not follow
+/// that language (it reads the iPhone's), so every text with values goes through here: the catalog key with
+/// its placeholders ("%lld meals", "%@ is on sale at %@"), then the values, in order.
+nonisolated func lemoraL(_ key: String, _ args: any CVarArg...) -> String {
+    String(format: lemoraLocalized(key), arguments: args)
 }
 
 /// Formats dates and numbers in the language picked in the app, not the iPhone's language.

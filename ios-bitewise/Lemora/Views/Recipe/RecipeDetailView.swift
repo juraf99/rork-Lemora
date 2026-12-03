@@ -68,7 +68,7 @@ struct RecipeDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                ShareLink(item: String(localized: "\(recipe.title) on Lemora")) {
+                ShareLink(item: lemoraL("%@ on Lemora", "\(recipe.title)")) {
                     Image(systemName: "square.and.arrow.up")
                 }
             }
@@ -151,7 +151,7 @@ struct RecipeDetailView: View {
 
     private var statTiles: some View {
         HStack(spacing: 10) {
-            statTile(value: recipe.nutrition.protein.map { "\($0)g" } ?? "—", label: String(localized: "protein"),
+            statTile(value: recipe.nutrition.protein.map { "\($0)g" } ?? "—", label: lemoraLocalized("protein"),
                      fill: BW.card, valueColor: BW.ink)
             VStack(spacing: 2) {
                 Text(Money.format(price.perServing))
@@ -169,7 +169,7 @@ struct RecipeDetailView: View {
             .frame(maxWidth: .infinity, minHeight: 92)
             .background(BW.leafSoft, in: .rect(cornerRadius: 18))
             .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(BW.leafDeep.opacity(0.25), lineWidth: 1.5))
-            statTile(value: "\(recipe.totalMinutes)", label: String(localized: "minutes"),
+            statTile(value: "\(recipe.totalMinutes)", label: lemoraLocalized("minutes"),
                      fill: BW.card, valueColor: BW.ink)
         }
         .animation(.snappy, value: servings)
@@ -211,8 +211,8 @@ struct RecipeDetailView: View {
             }
 
             Text(count == 1
-                 ? String(localized: "1 ingredient in this meal is on sale at \(storeNames)")
-                 : String(localized: "\(count) ingredients in this meal are on sale at \(storeNames)"))
+                 ? lemoraL("1 ingredient in this meal is on sale at %@", "\(storeNames)")
+                 : lemoraL("%lld ingredients in this meal are on sale at %@", Int(count), "\(storeNames)"))
                 .font(.bw(.subheadline, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.85))
                 .fixedSize(horizontal: false, vertical: true)
@@ -259,15 +259,15 @@ struct RecipeDetailView: View {
         return VStack(alignment: .leading, spacing: 8) {
             Text("Nutrition").font(.bw(.title3)).foregroundStyle(BW.ink)
             HStack(spacing: 8) {
-                macro(n.protein.map { "\($0)g" } ?? "—", String(localized: "protein"), highlight: true)
-                macro(n.carbs.map { "\($0)g" } ?? "—", String(localized: "carbs"))
-                macro(n.fat.map { "\($0)g" } ?? "—", String(localized: "fat"))
-                macro(n.calories.map(String.init) ?? "—", String(localized: "kcal"))
+                macro(n.protein.map { "\($0)g" } ?? "—", lemoraLocalized("protein"), highlight: true)
+                macro(n.carbs.map { "\($0)g" } ?? "—", lemoraLocalized("carbs"))
+                macro(n.fat.map { "\($0)g" } ?? "—", lemoraLocalized("fat"))
+                macro(n.calories.map(String.init) ?? "—", lemoraLocalized("kcal"))
             }
             if n.status != .verified {
                 Text(n.status == .unknown
-                     ? String(localized: "Nutrition is not yet verified.")
-                     : String(localized: "Nutrition is estimated per serving."))
+                     ? lemoraLocalized("Nutrition is not yet verified.")
+                     : lemoraLocalized("Nutrition is estimated per serving."))
                     .font(.bw(.caption2, weight: .medium)).foregroundStyle(BW.inkSecondary)
             }
         }
@@ -442,8 +442,8 @@ struct RecipeDetailView: View {
                 MascotView(name: BWImage.mascotCheer, size: 52)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(swaps.count > 1
-                         ? String(localized: "Zesty found cheaper swaps")
-                         : String(localized: "Zesty found a cheaper swap"))
+                         ? lemoraLocalized("Zesty found cheaper swaps")
+                         : lemoraLocalized("Zesty found a cheaper swap"))
                         .font(.bw(.headline, weight: .heavy)).foregroundStyle(BW.ink)
                     Text("Almost identical, same result in this recipe.")
                         .font(.bw(.caption, weight: .medium)).foregroundStyle(BW.inkSecondary)
@@ -478,7 +478,7 @@ struct RecipeDetailView: View {
                         .fixedSize(horizontal: false, vertical: true)
                     Button {
                         store.addDealToGrocery(swap.deal)
-                        toast(String(localized: "Swap added to your list"))
+                        toast(lemoraLocalized("Swap added to your list"))
                     } label: {
                         Label("Add to my list", systemImage: "plus.circle.fill")
                             .font(.bw(.subheadline, weight: .heavy)).foregroundStyle(BW.ink)
@@ -511,7 +511,7 @@ struct RecipeDetailView: View {
                 Button {
                     SuperwallService.register(.recipeLocked) { showPaywall = true }
                 } label: {
-                    Text("Saved for \(expiry, format: .relative(presentation: .named)) · Save forever with Premium")
+                    Text("Expires \(expiry, format: .relative(presentation: .named)) · Save forever with Premium")
                         .font(.bw(.caption, weight: .semibold)).foregroundStyle(BW.inkSecondary)
                 }
             }
@@ -521,7 +521,7 @@ struct RecipeDetailView: View {
                 store.track("add_to_list", ["recipe": recipe.id])
                 addedToList += 1
                 withAnimation(.spring) { tonightSet = true }
-                toast(String(localized: "Added to your list"))
+                toast(lemoraLocalized("Added to your list"))
             } label: {
                 HStack(spacing: 8) {
                     Image(systemName: tonightSet ? "checkmark.circle.fill" : "cart.badge.plus")

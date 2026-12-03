@@ -107,7 +107,7 @@ struct SectionHeader: View {
     let title: String
     var subtitle: String? = nil
     var action: (() -> Void)? = nil
-    var actionTitle: String = String(localized: "See All")
+    var actionTitle: String = lemoraLocalized("See All")
 
     var body: some View {
         HStack(alignment: .firstTextBaseline) {

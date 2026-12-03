@@ -64,24 +64,24 @@ struct ProfileView: View {
                 }
 
                 Section("My Lemora") {
-                    NavigationLink { GoalEditView() } label: { row("target", profile.allGoals.count > 1 ? String(localized: "My Goals") : String(localized: "My Goal"), profile.allGoals.map(\.title).joined(separator: ", ")) }
-                    NavigationLink { DietEditView() } label: { row("leaf", String(localized: "Diet"), profile.diets.map(\.title).sorted().joined(separator: ", ")) }
-                    NavigationLink { AllergyEditView() } label: { row("allergens", String(localized: "Allergies"), allergyText) }
-                    NavigationLink { DislikeEditView() } label: { row("hand.thumbsdown", String(localized: "Foods I Dislike"), profile.dislikeNames.isEmpty ? String(localized: "None") : profile.dislikeNames.joined(separator: ", ")) }
-                    NavigationLink { MealTypeEditView() } label: { row("fork.knife", String(localized: "Meal Types"), mealTypeText) }
-                    NavigationLink { CuisineEditView() } label: { row("globe.americas", String(localized: "Cuisines"), profile.cuisines.isEmpty ? String(localized: "Any") : "\(profile.cuisines.count)") }
-                    NavigationLink { BudgetEditView() } label: { row("dollarsign.circle", String(localized: "Budget"), profile.weeklyBudget.map { lemoraFormat("%@/wk", Money.format($0)) } ?? String(localized: "Flexible")) }
+                    NavigationLink { GoalEditView() } label: { row("target", profile.allGoals.count > 1 ? lemoraLocalized("My Goals") : lemoraLocalized("My Goal"), profile.allGoals.map(\.title).joined(separator: ", ")) }
+                    NavigationLink { DietEditView() } label: { row("leaf", lemoraLocalized("Diet"), profile.diets.map(\.title).sorted().joined(separator: ", ")) }
+                    NavigationLink { AllergyEditView() } label: { row("allergens", lemoraLocalized("Allergies"), allergyText) }
+                    NavigationLink { DislikeEditView() } label: { row("hand.thumbsdown", lemoraLocalized("Foods I Dislike"), profile.dislikeNames.isEmpty ? lemoraLocalized("None") : profile.dislikeNames.joined(separator: ", ")) }
+                    NavigationLink { MealTypeEditView() } label: { row("fork.knife", lemoraLocalized("Meal Types"), mealTypeText) }
+                    NavigationLink { CuisineEditView() } label: { row("globe.americas", lemoraLocalized("Cuisines"), profile.cuisines.isEmpty ? lemoraLocalized("Any") : "\(profile.cuisines.count)") }
+                    NavigationLink { BudgetEditView() } label: { row("dollarsign.circle", lemoraLocalized("Budget"), profile.weeklyBudget.map { lemoraFormat("%@/wk", Money.format($0)) } ?? lemoraLocalized("Flexible")) }
                 }
 
                 Section("Shopping") {
                     NavigationLink { PantryView() } label: {
-                        row("cabinet", String(localized: "Pantry"), store.pantryItems.isEmpty ? String(localized: "None") : String(localized: "\(store.pantryItems.count) items"))
+                        row("cabinet", lemoraLocalized("Pantry"), store.pantryItems.isEmpty ? lemoraLocalized("None") : lemoraL("%lld items", Int(store.pantryItems.count)))
                     }
                     NavigationLink { StoresEditView() } label: {
-                        row("storefront", String(localized: "Where I shop"),
-                            profile.postalCode.isEmpty ? String(localized: "Not set") : "\(profile.postalCode) · \(store.myStoreIds.count)")
+                        row("storefront", lemoraLocalized("Where I shop"),
+                            profile.postalCode.isEmpty ? lemoraLocalized("Not set") : "\(profile.postalCode) · \(store.myStoreIds.count)")
                     }
-                    NavigationLink { StrategyEditView() } label: { row("scalemass", String(localized: "Shopping Strategy"), profile.strategy.title) }
+                    NavigationLink { StrategyEditView() } label: { row("scalemass", lemoraLocalized("Shopping Strategy"), profile.strategy.title) }
                 }
 
                 Section("App") {
@@ -99,7 +99,7 @@ struct ProfileView: View {
                     }
                     .tint(BW.inkSecondary)
                     NavigationLink { CurrencyEditView() } label: {
-                        row("banknote", String(localized: "Currency"), "\(CurrencyState.shared.current.flag) \(CurrencyState.shared.current.rawValue)")
+                        row("banknote", lemoraLocalized("Currency"), "\(CurrencyState.shared.current.flag) \(CurrencyState.shared.current.rawValue)")
                     }
                     NavigationLink { NotificationsEditView() } label: { Label("Notifications", systemImage: "bell") }
                     NavigationLink { PrivacyView() } label: { Label("Privacy", systemImage: "hand.raised") }
@@ -140,18 +140,18 @@ struct ProfileView: View {
             store.track("marketing_consent", ["consent": consent ? "true" : "false"])
         } else {
             marketingOn = previous
-            marketingMessage = String(localized: "The email update didn't go through. Please try again.")
+            marketingMessage = lemoraLocalized("The email update didn't go through. Please try again.")
         }
     }
 
     private var mealTypeText: String {
         let picked = MealType.allCases.filter { profile.mealTypes.contains($0) }
-        return picked.isEmpty ? String(localized: "All") : picked.map(\.title).joined(separator: ", ")
+        return picked.isEmpty ? lemoraLocalized("All") : picked.map(\.title).joined(separator: ", ")
     }
 
     private var allergyText: String {
         let items = profile.allergyNames.sorted()
-        return items.isEmpty ? String(localized: "None") : items.joined(separator: ", ")
+        return items.isEmpty ? lemoraLocalized("None") : items.joined(separator: ", ")
     }
 
     private var header: some View {
@@ -257,22 +257,22 @@ struct SubscriptionSummary: View {
     private var date: String { sub.expirationDate.map(AppFormat.longDate) ?? "" }
 
     private var planName: String {
-        if isYearly { return sub.isInTrial ? String(localized: "Lemora Yearly · free trial") : String(localized: "Lemora Yearly") }
-        if isMonthly { return String(localized: "Lemora Monthly") }
-        return String(localized: "Your Lemora plan is active")
+        if isYearly { return sub.isInTrial ? lemoraLocalized("Lemora Yearly · free trial") : lemoraLocalized("Lemora Yearly") }
+        if isMonthly { return lemoraLocalized("Lemora Monthly") }
+        return lemoraLocalized("Your Lemora plan is active")
     }
 
     private var status: String? {
         guard sub.expirationDate != nil else { return nil }
         if sub.isInTrial {
             return sub.willRenew
-                ? String(localized: "Free trial ends \(date). Cancel before then and you won’t be charged.")
-                : String(localized: "Free trial cancelled. You keep access until \(date).")
+                ? lemoraL("Free trial ends %@. Cancel before then and you won’t be charged.", "\(date)")
+                : lemoraL("Free trial cancelled. You keep access until %@.", "\(date)")
         }
-        if !sub.willRenew { return String(localized: "Cancelled. You keep access until \(date).") }
+        if !sub.willRenew { return lemoraL("Cancelled. You keep access until %@.", "\(date)") }
         return isYearly
-            ? String(localized: "Renews \(date). If you cancel, you keep access until then and the next year isn’t charged.")
-            : String(localized: "Renews \(date). Cancel anytime; you keep access until then.")
+            ? lemoraL("Renews %@. If you cancel, you keep access until then and the next year isn’t charged.", "\(date)")
+            : lemoraL("Renews %@. Cancel anytime; you keep access until then.", "\(date)")
     }
 
     var body: some View {
@@ -309,8 +309,8 @@ struct SubscriptionSummary: View {
                     let ok = await sub.restore(paywallVariant: "profile")
                     if !store.isPremium {
                         message = ok
-                            ? String(localized: "No active subscription found for this Apple ID.")
-                            : String(localized: "The restore didn't go through. Please try again.")
+                            ? lemoraLocalized("No active subscription found for this Apple ID.")
+                            : lemoraLocalized("The restore didn't go through. Please try again.")
                     }
                 }
             }
@@ -355,10 +355,10 @@ struct SubscriptionSummary: View {
             if try await sub.acceptRetentionOffer(retention) {
                 store.track("retention_accepted", ["offer": retention.analyticsName])
                 showRetention = false
-                message = String(localized: "You’re staying on Lemora.")
+                message = lemoraLocalized("You’re staying on Lemora.")
             }
         } catch {
-            message = String(localized: "The change didn’t go through. Please try again.")
+            message = lemoraLocalized("The change didn’t go through. Please try again.")
         }
     }
 
@@ -367,13 +367,13 @@ struct SubscriptionSummary: View {
         defer { requestingRefund = false }
         switch await sub.requestRefund() {
         case .success:
-            message = String(localized: "Apple received your refund request.")
+            message = lemoraLocalized("Apple received your refund request.")
         case .cancelled:
             break
         case .unavailable:
-            message = String(localized: "No App Store purchase was found for this account.")
+            message = lemoraLocalized("No App Store purchase was found for this account.")
         case .failed:
-            message = String(localized: "Apple's refund window couldn't open. Try again from the App Store.")
+            message = lemoraLocalized("Apple's refund window couldn't open. Try again from the App Store.")
         }
     }
 
@@ -382,10 +382,10 @@ struct SubscriptionSummary: View {
         defer { switching = false }
         do {
             if try await sub.purchase(plan: .annual, paywallVariant: "profile") {
-                message = String(localized: "You’re on the yearly plan.")
+                message = lemoraLocalized("You’re on the yearly plan.")
             }
         } catch {
-            message = String(localized: "The change didn’t go through. Please try again.")
+            message = lemoraLocalized("The change didn’t go through. Please try again.")
         }
     }
 }
@@ -451,8 +451,8 @@ private struct RetentionOfferSheet: View {
 
     private var acceptTitle: String {
         switch offer {
-        case .yearly: String(localized: "Switch to yearly · \(yearlyPrice)/year")
-        case .promotional: String(localized: "Take the offer")
+        case .yearly: lemoraL("Switch to yearly · %@/year", "\(yearlyPrice)")
+        case .promotional: lemoraLocalized("Take the offer")
         case .stay: ""
         }
     }
@@ -462,12 +462,12 @@ private struct RetentionOfferSheet: View {
         case .promotional(let title, let line):
             "\(title). \(line)"
         case .yearly:
-            String(localized: "Switch to yearly and pay \(yearlyPrice) for the year, instead of \(monthlyPrice) every month.")
+            lemoraL("Switch to yearly and pay %@ for the year, instead of %@ every month.", "\(yearlyPrice)", "\(monthlyPrice)")
         case .stay:
             if let accessUntil {
-                String(localized: "You already have the yearly price. You keep access until \(accessUntil) if you stay.")
+                lemoraL("You already have the yearly price. You keep access until %@ if you stay.", "\(accessUntil)")
             } else {
-                String(localized: "You already have the yearly price. Stay and keep every deal.")
+                lemoraLocalized("You already have the yearly price. Stay and keep every deal.")
             }
         }
     }
@@ -686,8 +686,8 @@ struct MealTypeStep: View {
     @Binding var profile: UserProfile
 
     var body: some View {
-        StepScaffold(title: String(localized: "What kind of recipes are you looking for?"),
-                     subtitle: String(localized: "Pick the meals you want ideas for. Pick none to see everything.")) {
+        StepScaffold(title: lemoraLocalized("What kind of recipes are you looking for?"),
+                     subtitle: lemoraLocalized("Pick the meals you want ideas for. Pick none to see everything.")) {
             ChipFlow(items: MealType.allCases) { meal in
                 ChoiceChip(title: meal.emoji + " " + meal.title, selected: profile.mealTypes.contains(meal)) {
                     if profile.mealTypes.contains(meal) { profile.mealTypes.remove(meal) } else { profile.mealTypes.insert(meal) }

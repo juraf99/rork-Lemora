@@ -114,7 +114,7 @@ struct PaywallView: View {
 
     private var hero: some View {
         VStack(spacing: 0) {
-            ZestBubble(text: String(localized: "Your plan is ready!"), isTalking: $zestTalking)
+            ZestBubble(text: lemoraLocalized("Your plan is ready!"), isTalking: $zestTalking)
                 .offset(x: 64)
                 .padding(.bottom, -6)
             ZStack(alignment: .bottom) {
@@ -153,9 +153,9 @@ struct PaywallView: View {
     private var subtitle: String {
         let count = store.myStoreIds.count
         switch count {
-        case 0: return String(localized: "Tailored to your goal, your diet and your budget.")
-        case 1: return String(localized: "Tailored to your goal, your diet and 1 store near you.")
-        default: return String(localized: "Tailored to your goal, your diet and \(count) stores near you.")
+        case 0: return lemoraLocalized("Tailored to your goal, your diet and your budget.")
+        case 1: return lemoraLocalized("Tailored to your goal, your diet and 1 store near you.")
+        default: return lemoraL("Tailored to your goal, your diet and %lld stores near you.", Int(count))
         }
     }
 
@@ -163,30 +163,30 @@ struct PaywallView: View {
 
     private var timelineSteps: [PaywallTimelineStep] {
         let t = terms
-        let unlocks = [String(localized: "Recipes matched to you"), String(localized: "Every weekly deal"), String(localized: "Saves that never expire")]
+        let unlocks = [lemoraLocalized("Recipes matched to you"), lemoraLocalized("Every weekly deal"), lemoraLocalized("Saves that never expire")]
         if !t.pricesLoaded {
             return [
-                PaywallTimelineStep(id: "loading", icon: "lock.open.fill", highlighted: true, title: String(localized: "Today"),
-                                    detail: String(localized: "Prices load from the App Store."), checks: unlocks),
+                PaywallTimelineStep(id: "loading", icon: "lock.open.fill", highlighted: true, title: lemoraLocalized("Today"),
+                                    detail: lemoraLocalized("Prices load from the App Store."), checks: unlocks),
             ]
         }
         if let days = t.trialDays, let reminder = t.reminderDay {
             return [
-                PaywallTimelineStep(id: "today", icon: "lock.open.fill", highlighted: true, title: String(localized: "Today"),
-                                    detail: String(localized: "Your full personalized Lemora plan unlocks."), checks: unlocks),
-                PaywallTimelineStep(id: "reminder", icon: "bell.fill", highlighted: false, title: String(localized: "Day \(reminder)"),
-                                    detail: String(localized: "We'll remind you that your free trial is ending soon."), checks: []),
-                PaywallTimelineStep(id: "billing", icon: "star.fill", highlighted: false, title: String(localized: "Day \(days)"),
-                                    detail: String(localized: "\(t.annualPrice)/year starts. Cancel anytime before."), checks: []),
+                PaywallTimelineStep(id: "today", icon: "lock.open.fill", highlighted: true, title: lemoraLocalized("Today"),
+                                    detail: lemoraLocalized("Your full personalized Lemora plan unlocks."), checks: unlocks),
+                PaywallTimelineStep(id: "reminder", icon: "bell.fill", highlighted: false, title: lemoraL("Day %lld", Int(reminder)),
+                                    detail: lemoraLocalized("We'll remind you that your free trial is ending soon."), checks: []),
+                PaywallTimelineStep(id: "billing", icon: "star.fill", highlighted: false, title: lemoraL("Day %lld", Int(days)),
+                                    detail: lemoraL("%@/year starts. Cancel anytime before.", "\(t.annualPrice)"), checks: []),
             ]
         }
-        let price = annualSelected ? "\(t.annualPrice)/\(String(localized: "year"))" : "\(t.monthlyPrice)/\(String(localized: "month"))"
+        let price = annualSelected ? "\(t.annualPrice)/\(lemoraLocalized("year"))" : "\(t.monthlyPrice)/\(lemoraLocalized("month"))"
         return [
-            PaywallTimelineStep(id: "today", icon: "lock.open.fill", highlighted: true, title: String(localized: "Today"),
-                                detail: String(localized: "Your full plan unlocks right away. \(price) starts today."), checks: unlocks),
+            PaywallTimelineStep(id: "today", icon: "lock.open.fill", highlighted: true, title: lemoraLocalized("Today"),
+                                detail: lemoraL("Your full plan unlocks right away. %@ starts today.", "\(price)"), checks: unlocks),
             PaywallTimelineStep(id: "renew", icon: "arrow.triangle.2.circlepath", highlighted: false,
-                                title: annualSelected ? String(localized: "Every year") : String(localized: "Every month"),
-                                detail: String(localized: "Renews automatically. Cancel anytime in Settings."), checks: []),
+                                title: annualSelected ? lemoraLocalized("Every year") : lemoraLocalized("Every month"),
+                                detail: lemoraLocalized("Renews automatically. Cancel anytime in Settings."), checks: []),
         ]
     }
 
@@ -209,18 +209,18 @@ struct PaywallView: View {
         let t = terms
         return VStack(spacing: 16) {
             PaywallPlanCard(
-                title: String(localized: "YEARLY"), price: t.annualPrice,
-                detail: String(localized: "per year"),
-                note: t.pricesLoaded ? (t.annualTrialDays.map { String(localized: "\($0) days free") } ?? String(localized: "Billed yearly")) : "…",
-                badge: t.savingsPercent.map { String(localized: "BEST VALUE · -\($0)%") },
+                title: lemoraLocalized("YEARLY"), price: t.annualPrice,
+                detail: lemoraLocalized("per year"),
+                note: t.pricesLoaded ? (t.annualTrialDays.map { lemoraL("%lld days free", Int($0)) } ?? lemoraLocalized("Billed yearly")) : "…",
+                badge: t.savingsPercent.map { lemoraL("BEST VALUE · -%lld%%", Int($0)) },
                 selected: annualSelected) {
                     guard !annualSelected else { return }
                     annualSelected = true
                     store.track("plan_selected", sub.analyticsProperties(plan: "annual", paywallVariant: paywallVariant))
                 }
             PaywallPlanCard(
-                title: String(localized: "MONTHLY"), price: t.monthlyPrice,
-                detail: String(localized: "per month"), note: String(localized: "No trial"),
+                title: lemoraLocalized("MONTHLY"), price: t.monthlyPrice,
+                detail: lemoraLocalized("per month"), note: lemoraLocalized("No trial"),
                 badge: nil, selected: !annualSelected) {
                     guard annualSelected else { return }
                     annualSelected = false
@@ -270,9 +270,9 @@ struct PaywallView: View {
                             didPurchase = true
                             onClose()
                         } else if ok {
-                            message = String(localized: "No active subscription found for this Apple ID.")
+                            message = lemoraLocalized("No active subscription found for this Apple ID.")
                         } else {
-                            message = String(localized: "The restore didn't go through. Please try again.")
+                            message = lemoraLocalized("The restore didn't go through. Please try again.")
                         }
                     }
                 }
@@ -304,7 +304,7 @@ struct PaywallView: View {
 
     private func purchase() async {
         guard terms.pricesLoaded else {
-            message = String(localized: "Subscriptions aren't available right now. Please try again.")
+            message = lemoraLocalized("Subscriptions aren't available right now. Please try again.")
             await sub.loadProducts()
             return
         }
@@ -322,7 +322,7 @@ struct PaywallView: View {
                 onClose()
             }
         } catch {
-            message = String(localized: "The purchase didn't go through. Please try again.")
+            message = lemoraLocalized("The purchase didn't go through. Please try again.")
         }
     }
 }

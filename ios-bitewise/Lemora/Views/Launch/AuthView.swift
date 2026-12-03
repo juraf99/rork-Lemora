@@ -169,7 +169,7 @@ struct AccountOptions: View {
 
     private func submitEmail() {
         guard emailValid else {
-            errorMessage = String(localized: "Please enter a valid email.")
+            errorMessage = lemoraLocalized("Please enter a valid email.")
             return
         }
         let trimmed = name.trimmingCharacters(in: .whitespaces)
@@ -188,10 +188,10 @@ struct AccountOptions: View {
         case .success(let authorization):
             let credential = authorization.credential as? ASAuthorizationAppleIDCredential
             let given = credential?.fullName?.givenName ?? ""
-            onComplete(given.isEmpty ? String(localized: "Friend") : given, credential?.email ?? "")
+            onComplete(given.isEmpty ? lemoraLocalized("Friend") : given, credential?.email ?? "")
         case .failure(let error):
             if (error as? ASAuthorizationError)?.code == .canceled { return }
-            errorMessage = String(localized: "Sign in with Apple isn't available right now. Try another option.")
+            errorMessage = lemoraLocalized("Sign in with Apple isn't available right now. Try another option.")
         }
     }
 }

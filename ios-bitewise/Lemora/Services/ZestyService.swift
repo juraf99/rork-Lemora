@@ -77,9 +77,9 @@ nonisolated enum ZestyServiceError: LocalizedError, Sendable {
     var errorDescription: String? {
         switch self {
         case .signInRequired:
-            String(localized: "Sign in so Zesty can securely use your Lemora profile.")
+            lemoraLocalized("Sign in so Zesty can securely use your Lemora profile.")
         case .invalidResponse:
-            String(localized: "Zesty returned an incomplete response. Please try again.")
+            lemoraLocalized("Zesty returned an incomplete response. Please try again.")
         case .server(let message):
             message
         }
@@ -222,7 +222,7 @@ nonisolated struct ZestyService: Sendable {
         guard let http = response as? HTTPURLResponse else { throw ZestyServiceError.invalidResponse }
         guard (200..<300).contains(http.statusCode) else {
             let server = try? JSONDecoder().decode(ZestyErrorResponse.self, from: body)
-            throw ZestyServiceError.server(message: server?.message ?? String(localized: "Zesty Ask is temporarily unavailable."))
+            throw ZestyServiceError.server(message: server?.message ?? lemoraLocalized("Zesty Ask is temporarily unavailable."))
         }
         return try JSONDecoder().decode(ZestyAllowance.self, from: body)
     }
@@ -287,13 +287,13 @@ nonisolated struct ZestyService: Sendable {
             let friendly: String
             switch server?.error {
             case "unauthorized":
-                friendly = String(localized: "Your session expired. Sign in again to talk with Zesty.")
+                friendly = lemoraLocalized("Your session expired. Sign in again to talk with Zesty.")
             case "trial_total_limit", "daily_limit", "weekly_limit", "period_limit", "subscription_required":
-                friendly = server?.message ?? String(localized: "Zesty Ask is temporarily unavailable.")
+                friendly = server?.message ?? lemoraLocalized("Zesty Ask is temporarily unavailable.")
             case "zesty_not_configured":
-                friendly = String(localized: "Zesty is being configured. Please try again shortly.")
+                friendly = lemoraLocalized("Zesty is being configured. Please try again shortly.")
             default:
-                friendly = server?.message ?? String(localized: "Zesty couldn't finish that answer. Please try again.")
+                friendly = server?.message ?? lemoraLocalized("Zesty couldn't finish that answer. Please try again.")
             }
             throw ZestyServiceError.server(message: friendly)
         }

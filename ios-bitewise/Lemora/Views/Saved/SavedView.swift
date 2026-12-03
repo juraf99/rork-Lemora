@@ -32,10 +32,10 @@ struct SavedView: View {
         var id: String { rawValue }
         var title: String {
             switch self {
-            case .recent: String(localized: "Recently saved")
-            case .cheapest: String(localized: "Cheapest per serving")
-            case .quickest: String(localized: "Quickest")
-            case .savings: String(localized: "Biggest savings")
+            case .recent: lemoraLocalized("Recently saved")
+            case .cheapest: lemoraLocalized("Cheapest per serving")
+            case .quickest: lemoraLocalized("Quickest")
+            case .savings: lemoraLocalized("Biggest savings")
             }
         }
     }
@@ -165,8 +165,8 @@ struct SavedView: View {
                     }
 
                     if store.activeSaved.isEmpty {
-                        EmptyStateView(mascot: BWImage.mascotPeek, title: String(localized: "No saved meals yet"),
-                                       message: String(localized: "Swipe right on meals you love in Discover and they'll land here."))
+                        EmptyStateView(mascot: BWImage.mascotPeek, title: lemoraLocalized("No saved meals yet"),
+                                       message: lemoraLocalized("Swipe right on meals you love in Discover and they'll land here."))
                     } else {
                         collectionsBar
                         listHeader
@@ -231,14 +231,14 @@ struct SavedView: View {
         let items = allItems
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                filterChip(.all, emoji: nil, title: String(localized: "All"), count: items.count)
+                filterChip(.all, emoji: nil, title: lemoraLocalized("All"), count: items.count)
                 let onSale = items.filter { matches($0, .onSale) }.count
                 if onSale > 0 {
-                    filterChip(.onSale, emoji: nil, title: String(localized: "On sale"), count: onSale)
+                    filterChip(.onSale, emoji: nil, title: lemoraLocalized("On sale"), count: onSale)
                 }
                 let quick = items.filter { matches($0, .quick) }.count
                 if quick > 0 {
-                    filterChip(.quick, emoji: nil, title: String(localized: "Under 30 min"), count: quick)
+                    filterChip(.quick, emoji: nil, title: lemoraLocalized("Under 30 min"), count: quick)
                 }
                 ForEach(store.collections) { collection in
                     filterChip(.collection(collection.id), emoji: collection.emoji, title: collection.name,
@@ -290,7 +290,7 @@ struct SavedView: View {
 
     private var listHeader: some View {
         HStack {
-            Text(visibleItems.count == 1 ? String(localized: "1 meal") : String(localized: "\(visibleItems.count) meals"))
+            Text(visibleItems.count == 1 ? lemoraLocalized("1 meal") : lemoraL("%lld meals", Int(visibleItems.count)))
                 .font(.bw(.subheadline, weight: .semibold)).foregroundStyle(BW.inkSecondary)
             Spacer()
             Menu {
@@ -351,7 +351,7 @@ struct SavedView: View {
                     .frame(width: 48, height: 48).background(BW.lemon, in: .circle)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Grocery list").font(.bw(.headline)).foregroundStyle(BW.ink)
-                    Text(groceryCount == 0 ? String(localized: "Add ingredients from any recipe") : String(localized: "\(groceryCount) items to buy"))
+                    Text(groceryCount == 0 ? lemoraLocalized("Add ingredients from any recipe") : lemoraL("%lld items to buy", Int(groceryCount)))
                         .font(.bw(.subheadline, weight: .regular)).foregroundStyle(BW.inkSecondary)
                 }
                 Spacer()
@@ -388,7 +388,7 @@ struct SavedRow: View {
                                     .padding(.horizontal, 10).padding(.vertical, 5).background(BW.leaf, in: .capsule)
                             }
                             if price.dealCount > 0 {
-                                SoftChip(text: String(localized: "Save \(Money.format(price.savings))"), symbol: "tag.fill", fill: .white.opacity(0.94))
+                                SoftChip(text: lemoraL("Save %@", "\(Money.format(price.savings))"), symbol: "tag.fill", fill: .white.opacity(0.94))
                             }
                         }
                         Text(recipe.title).font(.bw(.title3, weight: .heavy)).foregroundStyle(.white).multilineTextAlignment(.leading)
@@ -418,7 +418,7 @@ struct SavedRow: View {
                             .font(.bw(.subheadline, weight: .semibold)).monospacedDigit().foregroundStyle(BW.ink)
                             .lineLimit(1).minimumScaleFactor(0.8)
                         if let expiry = entry.expiresAt {
-                            Text("Saved for \(expiry, format: .relative(presentation: .named))")
+                            Text("Expires \(expiry, format: .relative(presentation: .named))")
                                 .font(.bw(.caption, weight: .medium)).foregroundStyle(BW.amber)
                         }
                     }

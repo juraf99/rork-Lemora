@@ -16,16 +16,16 @@ nonisolated enum GroceryCategory: String, Codable, CaseIterable, Sendable {
 
     var title: String {
         switch self {
-        case .protein: String(localized: "Protein")
-        case .produce: String(localized: "Produce")
-        case .dairy: String(localized: "Dairy & eggs")
-        case .pantry: String(localized: "Pantry")
-        case .frozen: String(localized: "Frozen")
-        case .bakery: String(localized: "Bakery")
-        case .beverages: String(localized: "Beverages")
-        case .prepared: String(localized: "Prepared food")
-        case .snacks: String(localized: "Snacks")
-        case .other: String(localized: "Other food")
+        case .protein: lemoraLocalized("Protein")
+        case .produce: lemoraLocalized("Produce")
+        case .dairy: lemoraLocalized("Dairy & eggs")
+        case .pantry: lemoraLocalized("Pantry")
+        case .frozen: lemoraLocalized("Frozen")
+        case .bakery: lemoraLocalized("Bakery")
+        case .beverages: lemoraLocalized("Beverages")
+        case .prepared: lemoraLocalized("Prepared food")
+        case .snacks: lemoraLocalized("Snacks")
+        case .other: lemoraLocalized("Other food")
         }
     }
 
@@ -50,10 +50,10 @@ nonisolated enum DealLabel: String, Codable, Sendable {
 
     var title: String {
         switch self {
-        case .rareDeal: String(localized: "Rare deal")
-        case .greatPrice: String(localized: "Great price")
-        case .goodPrice: String(localized: "Good price")
-        case .localDeal: String(localized: "Local deal")
+        case .rareDeal: lemoraLocalized("Rare deal")
+        case .greatPrice: lemoraLocalized("Great price")
+        case .goodPrice: lemoraLocalized("Good price")
+        case .localDeal: lemoraLocalized("Local deal")
         }
     }
 }
@@ -63,10 +63,10 @@ nonisolated enum DealConfidence: String, Codable, Sendable {
 
     var note: String {
         switch self {
-        case .high: String(localized: "Compared with months of price history.")
-        case .medium: String(localized: "Compared with recent prices.")
-        case .limitedHistory: String(localized: "Limited price history so far.")
-        case .uncertain: String(localized: "We couldn't verify the regular price.")
+        case .high: lemoraLocalized("Compared with months of price history.")
+        case .medium: lemoraLocalized("Compared with recent prices.")
+        case .limitedHistory: lemoraLocalized("Limited price history so far.")
+        case .uncertain: lemoraLocalized("We couldn't verify the regular price.")
         }
     }
 }
@@ -136,7 +136,7 @@ nonisolated struct Deal: Identifiable, Hashable, Sendable {
 
     var priceText: String {
         if let q = multiBuyQuantity, q > 1 {
-            return String(localized: "\(q) for \(Money.format(salePrice))")
+            return lemoraL("%lld for %@", Int(q), "\(Money.format(salePrice))")
         }
         return "\(Money.format(salePrice))\(unitLabel)"
     }

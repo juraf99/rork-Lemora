@@ -411,7 +411,7 @@ final class OnboardingModel {
             if let other, d.contains(other) {
                 d.removeAll { $0 == other }
                 let kept = lemoraLocalized(OBCatalog.dietLabel[id] ?? id)
-                note = String(localized: "\(lemoraLocalized(c.message)). Kept \(kept).")
+                note = lemoraL("%@. Kept %@.", "\(lemoraLocalized(c.message))", "\(kept)")
             }
         }
         a.diets = d + [id]
@@ -461,7 +461,7 @@ final class OnboardingModel {
 
     var mealList: [String] {
         let picked = a.meals ?? []
-        return picked.isEmpty ? [String(localized: "All meals")] : OBCatalog.meals.filter { picked.contains($0.id) }.map { lemoraLocalized($0.label) }
+        return picked.isEmpty ? [lemoraLocalized("All meals")] : OBCatalog.meals.filter { picked.contains($0.id) }.map { lemoraLocalized($0.label) }
     }
 
     func addDislike(_ r: OBSearchResult) {
@@ -691,7 +691,7 @@ final class OnboardingModel {
         lemoraLocalized((OBCatalog.strategies.first { $0.id == a.strategy } ?? OBCatalog.strategies[1]).label).lowercased().capitalizedFirst
     }
     var dietList: [String] {
-        a.diets.contains("none") ? [String(localized: "No Specific Diet")] : a.diets.map { lemoraLocalized(OBCatalog.dietLabel[$0] ?? $0) }
+        a.diets.contains("none") ? [lemoraLocalized("No Specific Diet")] : a.diets.map { lemoraLocalized(OBCatalog.dietLabel[$0] ?? $0) }
     }
     func allergenName(_ id: String) -> String {
         guard let item = OBData.allergens.first(where: { $0.id == id }) else { return id }

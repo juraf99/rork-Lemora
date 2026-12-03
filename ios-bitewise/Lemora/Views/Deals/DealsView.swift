@@ -76,8 +76,8 @@ struct DealsView: View {
 
     private var storeToggle: some View {
         HStack(spacing: 4) {
-            toggleButton(String(localized: "My Stores"), selected: myStoresOnly) { myStoresOnly = true }
-            toggleButton(String(localized: "All Stores"), selected: !myStoresOnly) {
+            toggleButton(lemoraLocalized("My Stores"), selected: myStoresOnly) { myStoresOnly = true }
+            toggleButton(lemoraLocalized("All Stores"), selected: !myStoresOnly) {
                 myStoresOnly = false
                 store.track("all_stores_enabled")
             }
@@ -157,9 +157,9 @@ struct DealsView: View {
             }
             ScrollView(.horizontal) {
                 HStack(spacing: 8) {
-                    ChoiceChip(title: String(localized: "Under 30 min"), selected: under30) { under30.toggle() }
+                    ChoiceChip(title: lemoraLocalized("Under 30 min"), selected: under30) { under30.toggle() }
                     ForEach([0, 15, 30, 50], id: \.self) { percent in
-                        ChoiceChip(title: percent == 0 ? String(localized: "Any savings") : String(localized: "At least \(percent)%"),
+                        ChoiceChip(title: percent == 0 ? lemoraLocalized("Any savings") : lemoraL("At least %lld%%", Int(percent)),
                                    selected: minSavings == percent) { minSavings = (minSavings == percent) ? 0 : percent }
                     }
                 }
@@ -191,7 +191,7 @@ struct DealsView: View {
 
     private var storesThisWeek: some View {
         VStack(alignment: .leading, spacing: 4) {
-            SectionHeader(title: myStoresOnly ? String(localized: "Your stores this week") : String(localized: "Stores near you this week")) {
+            SectionHeader(title: myStoresOnly ? lemoraLocalized("Your stores this week") : lemoraLocalized("Stores near you this week")) {
                 path.append(Route.stealsAll)
             }
             .padding(.horizontal, 20)
@@ -229,8 +229,8 @@ struct DealsView: View {
                     Text("See all foods on sale this week")
                         .font(.bw(.headline)).foregroundStyle(.white)
                         .lineLimit(1).minimumScaleFactor(0.8)
-                    Text(myStoresOnly ? String(localized: "\(stealItems.count) deals at your stores")
-                                      : String(localized: "\(stealItems.count) deals near you"))
+                    Text(myStoresOnly ? lemoraL("%lld deals at your stores", Int(stealItems.count))
+                                      : lemoraL("%lld deals near you", Int(stealItems.count)))
                         .font(.bw(.subheadline, weight: .medium)).foregroundStyle(.white.opacity(0.75))
                 }
                 Spacer(minLength: 8)
@@ -265,8 +265,8 @@ struct DealsView: View {
         if !priceItems.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
                 SectionHeader(
-                    title: String(localized: "Lowest current prices"),
-                    subtitle: String(localized: "Fresh shelf prices available for your Quebec market")
+                    title: lemoraLocalized("Lowest current prices"),
+                    subtitle: lemoraLocalized("Fresh shelf prices available for your Quebec market")
                 )
                 .padding(.horizontal, 20)
 
@@ -294,8 +294,8 @@ struct DealsView: View {
 
     private var premium: some View {
         VStack(alignment: .leading, spacing: 12) {
-            SectionHeader(title: String(localized: "Premium"),
-                          subtitle: String(localized: "The biggest savings from this week's deals"))
+            SectionHeader(title: lemoraLocalized("Premium"),
+                          subtitle: lemoraLocalized("The biggest savings from this week's deals"))
                 .padding(.horizontal, 20)
             ScrollView(.horizontal) {
                 HStack(spacing: 10) {
@@ -325,7 +325,7 @@ struct DealsView: View {
     /// Last section of Deals: the recipes most worth making this week (not single foods).
     private var worthIt: some View {
         VStack(alignment: .leading, spacing: 14) {
-            SectionHeader(title: String(localized: "Recipes around this week's deals"),
+            SectionHeader(title: lemoraLocalized("Recipes around this week's deals"),
                           subtitle: lemoraText("The best-value recipes this week",
                                                fr: "Les recettes les plus rentables de la semaine",
                                                es: "Las recetas que más valen la pena esta semana")) {
@@ -437,10 +437,10 @@ enum DealTiming {
     static func endText(_ date: Date, plural: Bool = false) -> String {
         let days = Calendar.current.dateComponents([.day], from: .now, to: date).day ?? 0
         if days < 1 {
-            return plural ? String(localized: "Deals end today") : String(localized: "Deal ends today")
+            return plural ? lemoraLocalized("Deals end today") : lemoraLocalized("Deal ends today")
         }
         let when = days < 7 ? AppFormat.weekday(date) : AppFormat.monthDay(date)
-        return plural ? String(localized: "Deals end \(when)") : String(localized: "Deal ends \(when)")
+        return plural ? lemoraL("Deals end %@", "\(when)") : lemoraL("Deal ends %@", "\(when)")
     }
 }
 
@@ -486,7 +486,7 @@ struct StoreDealsCard: View {
                     }
                 }
                 Spacer(minLength: 8)
-                Text(group.deals.count == 1 ? String(localized: "1 deal") : String(localized: "\(group.deals.count) deals"))
+                Text(group.deals.count == 1 ? lemoraLocalized("1 deal") : lemoraL("%lld deals", Int(group.deals.count)))
                     .font(.bw(.caption, weight: .heavy))
                     .foregroundStyle(BW.ink)
                     .padding(.horizontal, 12)
@@ -789,8 +789,8 @@ struct DealDetailView: View {
                             Text(deal.priceText).font(.bw(size: 38, weight: .heavy)).monospacedDigit().foregroundStyle(BW.ink)
                             if let regular = deal.regularPrice {
                                 Text(deal.multiBuyQuantity == nil
-                                     ? String(localized: "reg. \(Money.format(regular))\(deal.unitLabel)")
-                                     : String(localized: "reg. \(Money.format(regular)) each"))
+                                     ? lemoraL("reg. %@%@", "\(Money.format(regular))", "\(deal.unitLabel)")
+                                     : lemoraL("reg. %@ each", "\(Money.format(regular))"))
                                     .font(.bw(.subheadline, weight: .medium)).strikethrough().foregroundStyle(BW.inkSecondary)
                             }
                         }
@@ -803,8 +803,8 @@ struct DealDetailView: View {
                             Text("Brand: \(brand)").font(.bw(.caption, weight: .medium)).foregroundStyle(BW.inkSecondary)
                         }
                         Text(deal.sizeText?.isEmpty == false
-                             ? String(localized: "Format: \(deal.sizeText!)")
-                             : String(localized: "Format: not specified in the flyer"))
+                             ? lemoraL("Format: %@", "\(deal.sizeText!)")
+                             : lemoraLocalized("Format: not specified in the flyer"))
                             .font(.bw(.caption, weight: .medium))
                             .foregroundStyle(BW.inkSecondary)
                         if deal.processingLevel == "processed" || deal.processingLevel == "ultra_processed" {
@@ -816,14 +816,14 @@ struct DealDetailView: View {
                     }
 
                     if deal.category == .protein && (deal.discountPercent ?? 0) >= 30 {
-                        MascotTip(text: String(localized: "Great price! Consider freezing extra portions for later."), mascot: BWImage.mascotCheer)
+                        MascotTip(text: lemoraLocalized("Great price! Consider freezing extra portions for later."), mascot: BWImage.mascotCheer)
                     }
 
                     Button {
                         store.addDealToGrocery(deal)
                         added += 1
                     } label: {
-                        Label(added > 0 ? String(localized: "Added to grocery list") : String(localized: "Add to grocery list"),
+                        Label(added > 0 ? lemoraLocalized("Added to grocery list") : lemoraLocalized("Add to grocery list"),
                               systemImage: added > 0 ? "checkmark" : "cart.badge.plus")
                     }
                     .buttonStyle(BWPrimaryButtonStyle())
@@ -843,8 +843,8 @@ struct DealDetailView: View {
                 }
                 .padding(20)
             } else {
-                EmptyStateView(mascot: BWImage.mascotPeek, title: String(localized: "This deal has ended"),
-                               message: String(localized: "We only show promotions that are still valid."))
+                EmptyStateView(mascot: BWImage.mascotPeek, title: lemoraLocalized("This deal has ended"),
+                               message: lemoraLocalized("We only show promotions that are still valid."))
             }
         }
         .background(BW.canvas)
@@ -867,7 +867,7 @@ struct RecipeRow: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(item.recipe.title).font(.bw(.subheadline, weight: .bold)).foregroundStyle(BW.ink).lineLimit(2).multilineTextAlignment(.leading)
                 HStack(spacing: 10) {
-                    Text(item.recipe.nutrition.protein.map { "\($0)g protein" } ?? String(localized: "Nutrition unknown"))
+                    Text(item.recipe.nutrition.protein.map { lemoraL("%lldg protein", Int($0)) } ?? lemoraLocalized("Nutrition unknown"))
                     Text("\(Money.format(item.price.perServing))/serving").monospacedDigit()
                 }
                 .font(.bw(.caption, weight: .medium)).foregroundStyle(BW.inkSecondary)
@@ -875,7 +875,7 @@ struct RecipeRow: View {
                     MatchBadge(percent: item.matchPercent, compact: true)
                         .lineLimit(1).fixedSize()
                     if item.price.dealCount > 0 {
-                        SoftChip(text: item.price.dealCount == 1 ? String(localized: "1 deal") : String(localized: "\(item.price.dealCount) deals"), symbol: "tag.fill", fill: BW.leafSoft, foreground: BW.leafDeep)
+                        SoftChip(text: item.price.dealCount == 1 ? lemoraLocalized("1 deal") : lemoraL("%lld deals", Int(item.price.dealCount)), symbol: "tag.fill", fill: BW.leafSoft, foreground: BW.leafDeep)
                             .lineLimit(1).fixedSize()
                     }
                 }
@@ -922,7 +922,7 @@ struct StealsListView: View {
             VStack(alignment: .leading, spacing: 16) {
                 ScrollView(.horizontal) {
                     HStack(spacing: 8) {
-                        ChoiceChip(title: String(localized: "All"), selected: category == nil) { category = nil }
+                        ChoiceChip(title: lemoraLocalized("All"), selected: category == nil) { category = nil }
                         ForEach(GroceryCategory.allCases, id: \.self) { c in
                             ChoiceChip(title: c.title, selected: category == c) { category = c }
                         }

@@ -11,12 +11,12 @@ nonisolated struct RecipeCollection: Codable, Identifiable, Hashable, Sendable {
 
 enum CollectionSuggestions {
     static let all: [(emoji: String, name: String)] = [
-        ("🌙", String(localized: "Weeknight dinners")),
-        ("🥗", String(localized: "Healthy")),
-        ("🍱", String(localized: "Meal prep")),
-        ("💪", String(localized: "High protein")),
-        ("🎉", String(localized: "Weekend")),
-        ("👨‍👩‍👧", String(localized: "Family")),
+        ("🌙", lemoraLocalized("Weeknight dinners")),
+        ("🥗", lemoraLocalized("Healthy")),
+        ("🍱", lemoraLocalized("Meal prep")),
+        ("💪", lemoraLocalized("High protein")),
+        ("🎉", lemoraLocalized("Weekend")),
+        ("👨‍👩‍👧", lemoraLocalized("Family")),
     ]
     static let emojis = ["🍝", "🌙", "🥗", "🍱", "💪", "🎉", "👨‍👩‍👧", "🍲", "🌮", "🍣", "🥞", "🍰", "🔥", "❤️", "⭐️", "📁"]
 }
@@ -35,7 +35,7 @@ extension AppStore {
     @discardableResult
     func createCollection(name: String, emoji: String) -> RecipeCollection {
         let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let collection = RecipeCollection(name: clean.isEmpty ? String(localized: "My meals") : clean, emoji: emoji)
+        let collection = RecipeCollection(name: clean.isEmpty ? lemoraLocalized("My meals") : clean, emoji: emoji)
         mutate { d in
             var list = d.collections ?? []
             list.append(collection)
@@ -123,7 +123,7 @@ struct CollectionPickerSheet: View {
                                     .background(BW.lemonSoft, in: .circle)
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(c.name).font(.bw(.headline)).foregroundStyle(BW.ink)
-                                    Text(c.recipeIds.count == 1 ? String(localized: "1 meal") : String(localized: "\(c.recipeIds.count) meals"))
+                                    Text(c.recipeIds.count == 1 ? lemoraLocalized("1 meal") : lemoraL("%lld meals", Int(c.recipeIds.count)))
                                         .font(.bw(.caption, weight: .medium)).foregroundStyle(BW.inkSecondary)
                                 }
                                 Spacer()
@@ -236,7 +236,7 @@ struct CollectionEditorSheet: View {
                         }
                     }
 
-                    Button(existing == nil ? String(localized: "Create collection") : String(localized: "Save changes")) { save() }
+                    Button(existing == nil ? lemoraLocalized("Create collection") : lemoraLocalized("Save changes")) { save() }
                         .buttonStyle(BWPrimaryButtonStyle())
                         .disabled(!canSave)
                         .opacity(canSave ? 1 : 0.5)
@@ -245,7 +245,7 @@ struct CollectionEditorSheet: View {
                 .padding(20)
             }
             .background(BW.canvas)
-            .navigationTitle(existing == nil ? String(localized: "New collection") : String(localized: "Edit collection"))
+            .navigationTitle(existing == nil ? lemoraLocalized("New collection") : lemoraLocalized("Edit collection"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

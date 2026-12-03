@@ -213,7 +213,7 @@ turmeric|Turmeric|Curcuma|
 nutmeg|Nutmeg|Muscade|
 licorice|Licorice|Reglisse|anise,anis,réglisse
 caper|Capers|Capres|câpres
-spicy|Spicy Food|Nourriture epicee|hot,piquant,spicy,épicé
+spicy|Spicy Food|Nourriture épicée|hot,piquant,spicy,épicé
 chocolate|Chocolate|Chocolat|
 honey|Honey|Miel|
 maple|Maple Syrup|Sirop d'erable|sirop d'érable

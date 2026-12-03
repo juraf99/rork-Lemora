@@ -133,8 +133,8 @@ private struct SavedMealPicker: View {
         NavigationStack {
             Group {
                 if store.activeSaved.isEmpty {
-                    EmptyStateView(mascot: BWImage.mascotPeek, title: String(localized: "No saved meals yet"),
-                                   message: String(localized: "Swipe right on meals you love in Discover and they'll land here."))
+                    EmptyStateView(mascot: BWImage.mascotPeek, title: lemoraLocalized("No saved meals yet"),
+                                   message: lemoraLocalized("Swipe right on meals you love in Discover and they'll land here."))
                 } else {
                     List(store.activeSaved) { entry in
                         if let recipe = store.recipes.first(where: { $0.id == entry.recipeId }) {

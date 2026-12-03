@@ -16,11 +16,11 @@ nonisolated enum IngredientUnit: String, Codable, Sendable {
             if quantity >= 1000 { return "\((quantity / 1000).formatted(.number.precision(.fractionLength(0...1)).locale(locale))) L" }
             return "\(number) ml"
         case .unit: return number
-        case .tbsp: return quantity == 1 ? String(localized: "1 tbsp") : String(localized: "\(number) tbsp")
-        case .tsp: return quantity == 1 ? String(localized: "1 tsp") : String(localized: "\(number) tsp")
-        case .cup: return quantity == 1 ? String(localized: "1 cup") : String(localized: "\(number) cups")
-        case .can: return quantity == 1 ? String(localized: "1 can") : String(localized: "\(number) cans")
-        case .clove: return quantity == 1 ? String(localized: "1 clove") : String(localized: "\(number) cloves")
+        case .tbsp: return quantity == 1 ? lemoraLocalized("1 tbsp") : lemoraL("%@ tbsp", "\(number)")
+        case .tsp: return quantity == 1 ? lemoraLocalized("1 tsp") : lemoraL("%@ tsp", "\(number)")
+        case .cup: return quantity == 1 ? lemoraLocalized("1 cup") : lemoraL("%@ cups", "\(number)")
+        case .can: return quantity == 1 ? lemoraLocalized("1 can") : lemoraL("%@ cans", "\(number)")
+        case .clove: return quantity == 1 ? lemoraLocalized("1 clove") : lemoraL("%@ cloves", "\(number)")
         }
     }
 }
@@ -60,14 +60,14 @@ nonisolated enum RecipeTag: String, Codable, CaseIterable, Sendable {
 
     var title: String {
         switch self {
-        case .highProtein: String(localized: "High Protein")
-        case .quick: String(localized: "Quick Meal")
-        case .mealPrep: String(localized: "Meal Prep")
-        case .budget: String(localized: "Budget Pick")
-        case .spicy: String(localized: "Spicy")
-        case .comfort: String(localized: "Comfort Food")
-        case .bowl: String(localized: "Healthy Bowl")
-        case .vegetarianFriendly: String(localized: "Veggie")
+        case .highProtein: lemoraLocalized("High Protein")
+        case .quick: lemoraLocalized("Quick Meal")
+        case .mealPrep: lemoraLocalized("Meal Prep")
+        case .budget: lemoraLocalized("Budget Pick")
+        case .spicy: lemoraLocalized("Spicy")
+        case .comfort: lemoraLocalized("Comfort Food")
+        case .bowl: lemoraLocalized("Healthy Bowl")
+        case .vegetarianFriendly: lemoraLocalized("Veggie")
         }
     }
 }
@@ -77,12 +77,12 @@ nonisolated enum RecipeSource: String, Codable, Sendable {
 
     var title: String {
         switch self {
-        case .bitewiseOriginal: String(localized: "Lemora Original")
-        case .founderSubmitted: String(localized: "Founder recipe")
-        case .chefCollaboration: String(localized: "Chef collaboration")
-        case .creatorCollaboration: String(localized: "Creator collaboration")
-        case .external: String(localized: "External recipe")
-        case .generatedSuggestion: String(localized: "Generated suggestion")
+        case .bitewiseOriginal: lemoraLocalized("Lemora Original")
+        case .founderSubmitted: lemoraLocalized("Founder recipe")
+        case .chefCollaboration: lemoraLocalized("Chef collaboration")
+        case .creatorCollaboration: lemoraLocalized("Creator collaboration")
+        case .external: lemoraLocalized("External recipe")
+        case .generatedSuggestion: lemoraLocalized("Generated suggestion")
         }
     }
 }

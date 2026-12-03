@@ -382,9 +382,9 @@ nonisolated enum MealSlot: String, Codable, Sendable, CaseIterable, Identifiable
 
     var label: String {
         switch self {
-        case .breakfast: String(localized: "Breakfast")
-        case .lunch: String(localized: "Lunch")
-        case .dinner: String(localized: "Dinner")
+        case .breakfast: lemoraLocalized("Breakfast")
+        case .lunch: lemoraLocalized("Lunch")
+        case .dinner: lemoraLocalized("Dinner")
         }
     }
 

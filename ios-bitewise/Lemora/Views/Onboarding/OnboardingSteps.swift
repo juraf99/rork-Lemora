@@ -1129,7 +1129,7 @@ struct OBLocationStep: View {
             if showPostal {
                 VStack(spacing: 9) {
                     HStack(spacing: 3) {
-                        ForEach([("CA", "🇨🇦 " + String(localized: "Canada")), ("US", "🇺🇸 " + String(localized: "USA")), ("AU", "🇦🇺 " + String(localized: "Australia"))], id: \.0) { c in
+                        ForEach([("CA", "🇨🇦 " + lemoraLocalized("Canada")), ("US", "🇺🇸 " + lemoraLocalized("USA")), ("AU", "🇦🇺 " + lemoraLocalized("Australia"))], id: \.0) { c in
                             Button { m.setCountry(c.0) } label: {
                                 Text(c.1).font(OB.font(13, 700)).lineLimit(1).minimumScaleFactor(0.75)
                                     .foregroundStyle(m.a.country == c.0 ? .white : OB.muted)
@@ -1287,7 +1287,7 @@ struct OBStoresStep: View {
                 .buttonStyle(.plain)
             }
         }
-        Text(loc.map { String(localized: "Stores with weekly flyers near \($0.postal).") } ?? String(localized: "Stores with weekly flyers near you."))
+        Text(loc.map { lemoraL("Stores with weekly flyers near %@.", "\($0.postal)") } ?? lemoraLocalized("Stores with weekly flyers near you."))
             .font(OB.font(11.5, 500)).foregroundStyle(OB.faint)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -1338,7 +1338,7 @@ struct OBStoresStep: View {
             }
             .obIn(duration: 0.3)
         }
-        Text(loc.map { String(localized: "Stores shown are the ones available in \(lemoraLocalized($0.name)).") } ?? String(localized: "Stores shown are the ones available in your area."))
+        Text(loc.map { lemoraL("Stores shown are the ones available in %@.", "\(lemoraLocalized($0.name))") } ?? lemoraLocalized("Stores shown are the ones available in your area."))
             .font(OB.font(11.5, 500)).foregroundStyle(OB.faint)
             .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -1391,7 +1391,7 @@ struct OBBudgetStep: View {
     var body: some View {
         let hh = max(1, m.a.household)
         let lo = Int((Double(hh) * 50 / 5).rounded()) * 5, hi = Int((Double(hh) * 85 / 5).rounded()) * 5
-        let people = hh >= 5 ? String(localized: "5+ people") : (hh == 1 ? String(localized: "1 person") : String(localized: "\(hh) people"))
+        let people = hh >= 5 ? lemoraLocalized("5+ people") : (hh == 1 ? lemoraLocalized("1 person") : lemoraL("%lld people", Int(hh)))
         VStack(spacing: 14) {
             VStack(spacing: 0) {
                 Text("PER WEEK · \(m.currency)").font(OB.font(12, 700)).tracking(0.72).foregroundStyle(OB.sub)

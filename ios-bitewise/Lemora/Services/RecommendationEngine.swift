@@ -44,15 +44,15 @@ nonisolated struct RecommendationEngine {
         let ingredients = recipe.ingredients.compactMap { IngredientCatalog.ingredient($0.ingredientId) }
 
         for allergen in profile.allergies where recipe.identifiedAllergenKeys.contains(allergen.databaseId) {
-            return String(localized: "Contains \(allergen.title)")
+            return lemoraL("Contains %@", "\(allergen.title)")
         }
         for allergen in profile.allergies where recipe.possibleAllergenKeys.contains(allergen.databaseId) {
-            return String(localized: "May contain \(allergen.title)")
+            return lemoraL("May contain %@", "\(allergen.title)")
         }
 
         for allergen in profile.allergies {
-            if ingredients.contains(where: { $0.contains.contains(allergen) }) { return String(localized: "Contains \(allergen.title)") }
-            if ingredients.contains(where: { $0.mayContain.contains(allergen) }) { return String(localized: "May contain \(allergen.title)") }
+            if ingredients.contains(where: { $0.contains.contains(allergen) }) { return lemoraL("Contains %@", "\(allergen.title)") }
+            if ingredients.contains(where: { $0.mayContain.contains(allergen) }) { return lemoraL("May contain %@", "\(allergen.title)") }
         }
 
         let searchable = recipe.ingredients.map { ($0.rawText + " " + IngredientCatalog.name($0.ingredientId)).lowercased() }
@@ -60,7 +60,7 @@ nonisolated struct RecommendationEngine {
             let term = allergy.name.trimmingCharacters(in: .whitespaces).lowercased()
             let exactIngredient = recipe.ingredients.contains { $0.ingredientId == allergy.id }
             if exactIngredient || (!term.isEmpty && searchable.contains(where: { $0.contains(term) })) {
-                return String(localized: "Contains \(lemoraLocalized(allergy.name))")
+                return lemoraL("Contains %@", "\(lemoraLocalized(allergy.name))")
             }
         }
 
@@ -68,7 +68,7 @@ nonisolated struct RecommendationEngine {
             let term = dislike.name.trimmingCharacters(in: .whitespaces).lowercased()
             let exactIngredient = recipe.ingredients.contains { $0.ingredientId == dislike.id }
             if exactIngredient || (!term.isEmpty && searchable.contains(where: { $0.contains(term) })) {
-                return String(localized: "Includes \(lemoraLocalized(dislike.name))")
+                return lemoraL("Includes %@", "\(lemoraLocalized(dislike.name))")
             }
         }
 
@@ -77,27 +77,27 @@ nonisolated struct RecommendationEngine {
         for diet in profile.diets where diet.isStrict {
             let remoteKey = Self.databaseDietKey(diet)
             if !recipe.verifiedDietKeys.isEmpty || !recipe.rejectedDietKeys.isEmpty {
-                if !recipe.verifiedDietKeys.contains(remoteKey) { return String(localized: "Diet compatibility not verified") }
+                if !recipe.verifiedDietKeys.contains(remoteKey) { return lemoraLocalized("Diet compatibility not verified") }
                 continue
             }
             switch diet {
             case .vegetarian:
-                if !animals.isDisjoint(with: [.meat, .pork, .poultry, .fish, .shellfish]) { return String(localized: "Not vegetarian") }
+                if !animals.isDisjoint(with: [.meat, .pork, .poultry, .fish, .shellfish]) { return lemoraLocalized("Not vegetarian") }
             case .vegan:
-                if !animals.isSubset(of: [.none]) { return String(localized: "Not vegan") }
+                if !animals.isSubset(of: [.none]) { return lemoraLocalized("Not vegan") }
             case .pescatarian:
-                if !animals.isDisjoint(with: [.meat, .pork, .poultry]) { return String(localized: "Not pescatarian") }
+                if !animals.isDisjoint(with: [.meat, .pork, .poultry]) { return lemoraLocalized("Not pescatarian") }
             case .glutenFree:
-                if hasAllergen(.wheat) { return String(localized: "May contain gluten") }
+                if hasAllergen(.wheat) { return lemoraLocalized("May contain gluten") }
             case .dairyFree, .lactoseFree:
-                if hasAllergen(.milk) { return String(localized: "Contains dairy") }
+                if hasAllergen(.milk) { return lemoraLocalized("Contains dairy") }
             case .keto:
-                guard let carbs = recipe.nutrition.carbs else { return String(localized: "Keto compatibility not verified") }
-                if carbs > 25 { return String(localized: "Too many carbs for keto") }
+                guard let carbs = recipe.nutrition.carbs else { return lemoraLocalized("Keto compatibility not verified") }
+                if carbs > 25 { return lemoraLocalized("Too many carbs for keto") }
             case .halal:
-                if animals.contains(.pork) { return String(localized: "Not halal") }
+                if animals.contains(.pork) { return lemoraLocalized("Not halal") }
             case .kosher:
-                if animals.contains(.pork) || animals.contains(.shellfish) { return String(localized: "Not kosher") }
+                if animals.contains(.pork) || animals.contains(.shellfish) { return lemoraLocalized("Not kosher") }
             default:
                 break
             }
@@ -165,10 +165,10 @@ nonisolated struct RecommendationEngine {
         let tasteScore = 0.5 + tanh(tasteRaw) / 2
         let hasLearned = taste.values.contains { $0 > 0.5 }
         if hasLearned && tasteRaw > 0.35 {
-            reasons.append(.init(code: .likedSimilar, text: String(localized: "Because you liked similar meals")))
+            reasons.append(.init(code: .likedSimilar, text: lemoraLocalized("Because you liked similar meals")))
         }
         if profile.cuisines.contains(recipe.cuisine) {
-            reasons.append(.init(code: .favoriteCuisine, text: String(localized: "You love \(recipe.cuisine.title) food")))
+            reasons.append(.init(code: .favoriteCuisine, text: lemoraL("You love %@ food", "\(recipe.cuisine.title)")))
         }
 
         // Goal
@@ -180,26 +180,26 @@ nonisolated struct RecommendationEngine {
         case .buildMuscle, .gainWeight:
             goalScore = protein.map { $0 >= 40 ? 1 : ($0 >= 30 ? 0.7 : 0.3) } ?? 0.6
             if activeGoal == .gainWeight, let calories, calories >= 550 { goalScore = min(1, goalScore + 0.15) }
-            if let protein, protein >= 40 { reasons.append(.init(code: .highProteinGoal, text: String(localized: "High protein for your goal"))) }
+            if let protein, protein >= 40 { reasons.append(.init(code: .highProteinGoal, text: lemoraLocalized("High protein for your goal"))) }
         case .loseWeight:
             goalScore = calories.map { $0 <= 500 ? 1 : ($0 <= 600 ? 0.7 : 0.35) } ?? 0.6
             if let protein, protein >= 35 { goalScore = min(1, goalScore + 0.1) }
-            if let calories, calories <= 500 { reasons.append(.init(code: .lightMealGoal, text: String(localized: "Lighter meal that still fills you up"))) }
+            if let calories, calories <= 500 { reasons.append(.init(code: .lightMealGoal, text: lemoraLocalized("Lighter meal that still fills you up"))) }
         case .saveMoney:
             if let perServing = price.perServing {
                 goalScore = perServing <= 3.5 ? 1 : (perServing <= 5 ? 0.7 : 0.4)
-                if perServing <= 4 { reasons.append(.init(code: .lowCost, text: String(localized: "Low cost per serving"))) }
+                if perServing <= 4 { reasons.append(.init(code: .lowCost, text: lemoraLocalized("Low cost per serving"))) }
             } else {
                 goalScore = 0.6
             }
         case .eatHealthier:
             let fiber = n.fiber ?? 0
             goalScore = fiber >= 10 ? 1 : (fiber >= 6 ? 0.7 : 0.4)
-            if fiber >= 10 { reasons.append(.init(code: .highFiber, text: String(localized: "Packed with fiber and veggies"))) }
+            if fiber >= 10 { reasons.append(.init(code: .highFiber, text: lemoraLocalized("Packed with fiber and veggies"))) }
         case .mealPrep:
             goalScore = recipe.tags.contains(.mealPrep) ? 1 : 0.45
             if recipe.tags.contains(.mealPrep) {
-                reasons.append(.init(code: .quickMeal, text: String(localized: "Great for meal prep")))
+                reasons.append(.init(code: .quickMeal, text: lemoraLocalized("Great for meal prep")))
             }
         case .maintain, .discover, .other:
             goalScore = 0.6
@@ -213,7 +213,7 @@ nonisolated struct RecommendationEngine {
         // Deals
         let dealScore = min(1, price.savingsFraction * 2.5)
         if let headline = price.headlineDeal, let deal = headline.deal {
-            reasons.insert(.init(code: .currentDeal, text: String(localized: "\(lemoraLocalized(IngredientCatalog.name(headline.ingredientId))) is on sale at \(deal.retailerDisplayName)")), at: 0)
+            reasons.insert(.init(code: .currentDeal, text: lemoraL("%@ is on sale at %@", "\(lemoraLocalized(IngredientCatalog.name(headline.ingredientId)))", "\(deal.retailerDisplayName)")), at: 0)
         }
 
         // Budget
@@ -222,17 +222,17 @@ nonisolated struct RecommendationEngine {
             let target = budget / Double(max(1, profile.householdSize) * 14)
             let ratio = perServing / target
             budgetScore = ratio <= 0.8 ? 1 : (ratio <= 1.1 ? 0.7 : 0.3)
-            if ratio <= 1 { reasons.append(.init(code: .fitsBudget, text: String(localized: "Fits your weekly budget"))) }
+            if ratio <= 1 { reasons.append(.init(code: .fitsBudget, text: lemoraLocalized("Fits your weekly budget"))) }
         }
 
         // Convenience
         let timeScore = recipe.totalMinutes <= 20 ? 1 : (recipe.totalMinutes <= 30 ? 0.7 : 0.4)
-        if recipe.totalMinutes <= 20 { reasons.append(.init(code: .quickMeal, text: String(localized: "Ready in \(recipe.totalMinutes) min"))) }
+        if recipe.totalMinutes <= 20 { reasons.append(.init(code: .quickMeal, text: lemoraL("Ready in %lld min", Int(recipe.totalMinutes)))) }
 
         // Novelty
         let isNew = !seen.contains(recipe.id)
         let noveltyScore = isNew ? 1 : 0.3
-        if isNew && reasons.count < 2 { reasons.append(.init(code: .newDiscovery, text: String(localized: "Something new to try"))) }
+        if isNew && reasons.count < 2 { reasons.append(.init(code: .newDiscovery, text: lemoraLocalized("Something new to try"))) }
 
         let w = weights
         let totalWeight = w.taste + w.goal + w.deal + w.budget + w.time + w.novelty

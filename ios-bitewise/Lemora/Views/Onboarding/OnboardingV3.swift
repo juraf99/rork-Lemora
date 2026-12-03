@@ -1355,24 +1355,24 @@ struct OB3GenRecap: View {
         let a = m.a
         var c: [Card] = []
         let goalIcons = m.selectedGoals.compactMap { id in OBCatalog.goals.first { $0.id == id }?.icon }
-        c.append(Card(emojis: Array((goalIcons.isEmpty ? [m.goalInfo.icon] : goalIcons).prefix(3)), caption: String(localized: "Your goals")))
+        c.append(Card(emojis: Array((goalIcons.isEmpty ? [m.goalInfo.icon] : goalIcons).prefix(3)), caption: lemoraLocalized("Your goals")))
         let dietIcons = a.diets.compactMap { id in OBCatalog.diets.first { $0.id == id }?.icon }
         c.append(a.diets.contains("none") || dietIcons.isEmpty
-                 ? Card(emojis: ["🍽️"], caption: String(localized: "You eat everything"))
-                 : Card(emojis: Array(dietIcons.prefix(3)), caption: String(localized: "Your diet")))
+                 ? Card(emojis: ["🍽️"], caption: lemoraLocalized("You eat everything"))
+                 : Card(emojis: Array(dietIcons.prefix(3)), caption: lemoraLocalized("Your diet")))
         c.append(a.noAllergy || a.allergies.isEmpty
-                 ? Card(emojis: ["✅"], caption: String(localized: "No allergens"))
-                 : Card(emojis: ["🚫", "🥜"], caption: a.allergies.count == 1 ? String(localized: "1 allergen removed") : String(localized: "\(a.allergies.count) allergens removed")))
+                 ? Card(emojis: ["✅"], caption: lemoraLocalized("No allergens"))
+                 : Card(emojis: ["🚫", "🥜"], caption: a.allergies.count == 1 ? lemoraLocalized("1 allergen removed") : lemoraL("%lld allergens removed", Int(a.allergies.count))))
         if !a.dislikes.isEmpty {
-            c.append(Card(emojis: ["🙅"], caption: a.dislikes.count == 1 ? String(localized: "1 food avoided") : String(localized: "\(a.dislikes.count) foods avoided")))
+            c.append(Card(emojis: ["🙅"], caption: a.dislikes.count == 1 ? lemoraLocalized("1 food avoided") : lemoraL("%lld foods avoided", Int(a.dislikes.count))))
         }
-        c.append(a.stores.isEmpty ? Card(emojis: ["🛒"], caption: String(localized: "Stores near you"))
-                                  : Card(stores: Array(a.stores.prefix(2)), caption: a.stores.count > 2 ? String(localized: "+ \(a.stores.count - 2) more") : String(localized: "Your stores")))
-        c.append(a.cheapest == true ? Card(emojis: ["🏷️"], caption: String(localized: "Cheapest week"))
+        c.append(a.stores.isEmpty ? Card(emojis: ["🛒"], caption: lemoraLocalized("Stores near you"))
+                                  : Card(stores: Array(a.stores.prefix(2)), caption: a.stores.count > 2 ? lemoraL("+ %lld more", Int(a.stores.count - 2)) : lemoraLocalized("Your stores")))
+        c.append(a.cheapest == true ? Card(emojis: ["🏷️"], caption: lemoraLocalized("Cheapest week"))
                                     : Card(emojis: ["💰"], caption: lemoraFormat("%@/week", OnboardingModel.money(Double(a.budget)))))
         let people = max(1, a.household)
         c.append(Card(emojis: Array(repeating: "🧑", count: min(people, 4)),
-                      caption: people == 1 ? String(localized: "For 1 person") : String(localized: "For \(people) people")))
+                      caption: people == 1 ? lemoraLocalized("For 1 person") : lemoraL("For %lld people", Int(people))))
         return c
     }
 

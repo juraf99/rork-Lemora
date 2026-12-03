@@ -211,27 +211,27 @@ struct AskView: View {
     /// Nutrition status from the server ("verified", "estimated", …) in the app language.
     static func statusLabel(_ status: String) -> String {
         switch status.lowercased() {
-        case "verified": String(localized: "Verified")
-        case "estimated": String(localized: "Estimated")
-        case "unknown": String(localized: "Unknown")
+        case "verified": lemoraLocalized("Verified")
+        case "estimated": lemoraLocalized("Estimated")
+        case "unknown": lemoraLocalized("Unknown")
         default: lemoraLocalized(status.capitalized)
         }
     }
 
     private func nutritionSummary(_ nutrition: ZestyNutrition) -> some View {
         let values: [(String, Double?, String)] = [
-            (String(localized: "Calories"), nutrition.calories, "kcal"),
-            (String(localized: "Protein"), nutrition.proteinG, "g"),
-            (String(localized: "Carbs"), nutrition.carbsG, "g"),
-            (String(localized: "Fibre"), nutrition.fiberG, "g"),
-            (String(localized: "Sugars"), nutrition.sugarsG, "g"),
-            (String(localized: "Fat"), nutrition.fatG, "g"),
-            (String(localized: "Sat. fat"), nutrition.saturatedFatG, "g"),
-            (String(localized: "Sodium"), nutrition.sodiumMg, "mg"),
+            (lemoraLocalized("Calories"), nutrition.calories, "kcal"),
+            (lemoraLocalized("Protein"), nutrition.proteinG, "g"),
+            (lemoraLocalized("Carbs"), nutrition.carbsG, "g"),
+            (lemoraLocalized("Fibre"), nutrition.fiberG, "g"),
+            (lemoraLocalized("Sugars"), nutrition.sugarsG, "g"),
+            (lemoraLocalized("Fat"), nutrition.fatG, "g"),
+            (lemoraLocalized("Sat. fat"), nutrition.saturatedFatG, "g"),
+            (lemoraLocalized("Sodium"), nutrition.sodiumMg, "mg"),
         ]
         return VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 5) {
-                Text(String(localized: "Nutrition per serving"))
+                Text(lemoraLocalized("Nutrition per serving"))
                     .font(.bw(.caption, weight: .bold))
                 Text(verbatim: "· " + Self.statusLabel(nutrition.status))
                     .font(.bw(.caption, weight: .semibold))
@@ -310,7 +310,7 @@ struct AskView: View {
                     group.addTask { try await store.ask(query, conversationId: previousID) }
                     group.addTask {
                         try await Task.sleep(for: .seconds(75))
-                        throw ZestyServiceError.server(message: String(localized: "Zesty took too long. Please try again."))
+                        throw ZestyServiceError.server(message: lemoraLocalized("Zesty took too long. Please try again."))
                     }
                     guard let first = try await group.next() else { throw ZestyServiceError.invalidResponse }
                     group.cancelAll()

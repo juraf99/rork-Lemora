@@ -40,9 +40,9 @@ struct DiscoverView: View {
                     actions(top)
                 } else {
                     EmptyStateView(mascot: BWImage.mascotCheer,
-                                   title: String(localized: "You've seen every meal for now"),
-                                   message: String(localized: "New recipes arrive as we grow the library. Check your saved meals or this week's deals."),
-                                   actionTitle: String(localized: "Start over"),
+                                   title: lemoraLocalized("You've seen every meal for now"),
+                                   message: lemoraLocalized("New recipes arrive as we grow the library. Check your saved meals or this week's deals."),
+                                   actionTitle: lemoraLocalized("Start over"),
                                    action: { store.restartDiscovery() })
                         .frame(maxHeight: .infinity)
                 }
@@ -83,21 +83,21 @@ struct DiscoverView: View {
     private var greeting: String {
         let hour = Calendar.current.component(.hour, from: .now)
         switch hour {
-        case 5..<12: return String(localized: "Good morning!")
-        case 12..<18: return String(localized: "Good afternoon!")
-        default: return String(localized: "Good evening!")
+        case 5..<12: return lemoraLocalized("Good morning!")
+        case 12..<18: return lemoraLocalized("Good afternoon!")
+        default: return lemoraLocalized("Good evening!")
         }
     }
 
     private var subtitle: String {
         if store.isCalibrating {
             let left = store.config.calibrationSwipes - store.calibrationDone
-            return String(localized: "Tasting round: \(left) more to learn your taste")
+            return lemoraL("Tasting round: %lld more to learn your taste", Int(left))
         }
         if let left = store.swipesRemaining {
-            return String(localized: "\(left) free swipes left today")
+            return lemoraL("%lld free swipes left today", Int(left))
         }
-        return String(localized: "Find something delicious today.")
+        return lemoraLocalized("Find something delicious today.")
     }
 
     // MARK: Card
@@ -267,7 +267,7 @@ struct RecipeSwipeCard: View {
                         .minimumScaleFactor(0.8)
 
                     HStack(spacing: 12) {
-                        stat("fork.knife", item.recipe.nutrition.protein.map { String(localized: "\($0)g protein") } ?? String(localized: "Nutrition unknown"))
+                        stat("fork.knife", item.recipe.nutrition.protein.map { lemoraL("%lldg protein", Int($0)) } ?? lemoraLocalized("Nutrition unknown"))
                         if let kcal = item.recipe.nutrition.calories {
                             divider
                             stat("flame", "\(kcal) kcal")
@@ -281,7 +281,7 @@ struct RecipeSwipeCard: View {
                     HStack(spacing: 10) {
                         MatchBadge(percent: item.matchPercent)
                         Button { showWhy = true } label: {
-                            Text(item.primaryReason?.text ?? String(localized: "based on your preferences + your deals"))
+                            Text(item.primaryReason?.text ?? lemoraLocalized("based on your preferences + your deals"))
                                 .font(.bw(.subheadline, weight: .medium))
                                 .foregroundStyle(.white.opacity(0.92))
                                 .lineLimit(2)

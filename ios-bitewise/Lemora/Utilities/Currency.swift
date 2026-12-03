@@ -8,13 +8,13 @@ nonisolated enum AppCurrency: String, CaseIterable, Identifiable, Sendable {
 
     var name: String {
         switch self {
-        case .cad: String(localized: "Canadian dollar")
-        case .usd: String(localized: "US dollar")
-        case .eur: String(localized: "Euro")
-        case .gbp: String(localized: "British pound")
-        case .chf: String(localized: "Swiss franc")
-        case .mxn: String(localized: "Mexican peso")
-        case .aud: String(localized: "Australian dollar")
+        case .cad: lemoraLocalized("Canadian dollar")
+        case .usd: lemoraLocalized("US dollar")
+        case .eur: lemoraLocalized("Euro")
+        case .gbp: lemoraLocalized("British pound")
+        case .chf: lemoraLocalized("Swiss franc")
+        case .mxn: lemoraLocalized("Mexican peso")
+        case .aud: lemoraLocalized("Australian dollar")
         }
     }
 
