@@ -1,6 +1,6 @@
 name: Lemora fix
 
-# One-shot: bump the app version to 1.3.1 (the 1.2.1 TestFlight train is closed).
+# One-shot: every text follows the language picked in the app (String(localized:) read the iPhone's language).
 # Compiles on a Mac first; a compile error is published as an annotation and nothing is pushed.
 on:
   push:
@@ -34,7 +34,7 @@ jobs:
           set -e
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          echo 'H4sIAK04EWsC/3WPwWrDMAyG734KzScbUpdu0MNKDz2UUdZ2oxu7liRWmEdiC9slHmPvPoXRY3WQhH7x65MbKMQMVOfP3jUVpO8kCNbXgXnlqqQLada4jKNLON/jEGJtShssUgxf8ylhmw01ZWqlFmlyMBFre85YstIi9LYCjyML8rA5PW/fd8en88f29LZ7OfJwYe7NYiWrW+rDpArPfTJtuPis2FEL14GHuzUsHwVwML3B4rLqJBZiJrSwhJv3KujYysKP/2VoMmPkH/+JE9NTX7eoruSaN6Ljw7K5DISWWb0Wf6a0+z5AAQAA' | base64 -d | gunzip > "$RUNNER_TEMP/edits.py"
+          echo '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' | base64 -d | gunzip > "$RUNNER_TEMP/edits.py"
           python3 "$RUNNER_TEMP/edits.py"
 
       - name: Integration check
@@ -73,9 +73,12 @@ jobs:
           git add -A
           git status --short | head -40 | tee -a "$GITHUB_STEP_SUMMARY"
           git commit -F - <<'MSG' 2>&1 | tail -4 | tee -a "$GITHUB_STEP_SUMMARY"
-          Bump app version to 1.3.1
+          Language fix: every text follows the language picked in the app
 
-          App Store Connect refused build 2612030922: the 1.2.1 train is closed for new builds.
+          String(localized:) reads the iPhone's language, not the one picked in Lemora, so texts with
+          values stayed in English in French and Spanish (stores found, budget, people, deals end,
+          items to buy, on sale at, etc.). All 596 calls now go through lemoraLocalized / lemoraL.
+          Also: numbered placeholders in lemoraFormat, "Expires in 3 days", missing onboarding texts.
 
           Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
           Claude-Session: https://claude.ai/code/session_01CypvgKAfiA5Y6HQUTqZoSF
