@@ -456,13 +456,7 @@ struct OBPlanScreen: View {
             .padding(.horizontal, -4)
             .padding(.top, 14)
             OBPrimaryButton(title: "CONTINUE") {
-                if isSignedIn {
-                    m.go(store.isPremium ? .done : .paywall)
-                } else if store.isPremium {
-                    m.go(.account)
-                } else {
-                    m.go(.paywall)
-                }
+                m.go(isSignedIn ? .done : .account)
             }
                 .padding(.top, 10)
         }
@@ -532,10 +526,7 @@ struct OBAccountScreen: View {
         .padding(.bottom, 8)
         .background(OB.cream.ignoresSafeArea())
         .onAppear {
-            // A new person pays first. This screen opens only after the paywall, or for someone already signed in.
-            if store.data.account?.userId == nil && !store.isPremium && !m.a.completed {
-                m.go(.paywall)
-            }
+            // Lemora is free: the account comes right after "Your cheapest week is ready".
         }
     }
 }

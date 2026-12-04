@@ -54,9 +54,19 @@ struct AskView: View {
                     withAnimation { proxy.scrollTo(messages.last?.id, anchor: .top) }
                 }
             }
+            .blur(radius: askLocked ? 12 : 0)
+            .allowsHitTesting(!askLocked)
             .background(BW.canvas)
             .toolbar(.hidden, for: .navigationBar)
-            .safeAreaInset(edge: .bottom) { composer }
+            .safeAreaInset(edge: .bottom) { if !askLocked { composer } }
+            .overlay {
+                if askLocked {
+                    ZestyAskUnlockCard {
+                        Task { allowance = try? await store.zestyAllowance() }
+                    }
+                    .transition(.opacity)
+                }
+            }
             .bitewiseDestinations()
             .task {
                 do { allowance = try await store.zestyAllowance(); accessNote = nil }
@@ -78,9 +88,12 @@ struct AskView: View {
                         .foregroundStyle(BW.inkSecondary)
                 }
             }
-            // The message allowance is enforced by the server and never shown as a number.
-            if let allowance, allowance.remaining <= 0 {
-                Text("You've reached your Zesty Ask limit for now. It comes back soon.")
+            // The allowance is enforced by the server: 3 free questions per account, then 50 a month with Zesty Ask.
+            if let allowance {
+                Text(verbatim: allowance.phase == "paid"
+                     ? lemoraL("%lld of %lld questions left this month", Int(allowance.remaining), Int(allowance.total))
+                     : allowance.remaining == 1 ? lemoraLocalized("1 free question left")
+                     : lemoraL("%lld free questions left", Int(allowance.remaining)))
                     .font(.bw(.caption, weight: .semibold))
                     .foregroundStyle(BW.inkSecondary)
             }
@@ -285,6 +298,12 @@ struct AskView: View {
         .background(BW.canvas)
     }
 
+    /// A free account that used its 3 questions: Ask is blurred until they subscribe to Zesty Ask.
+    private var askLocked: Bool {
+        guard let allowance else { return false }
+        return allowance.phase != "paid" && allowance.remaining <= 0
+    }
+
     private var canSend: Bool {
         !input.trimmingCharacters(in: .whitespaces).isEmpty && !isThinking && (allowance?.remaining ?? 1) > 0
     }
@@ -317,6 +336,7 @@ struct AskView: View {
                     return first
                 }
                 conversationID = response.conversationId
+                if let fresh = try? await store.zestyAllowance() { allowance = fresh }
                 if let remaining = response.remaining,
                    let total = response.allowanceTotal,
                    let phase = response.accessPhase {

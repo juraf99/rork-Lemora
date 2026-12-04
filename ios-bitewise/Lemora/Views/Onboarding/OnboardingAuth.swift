@@ -191,7 +191,7 @@ extension OnboardingModel {
                 withAnimation(.easeOut(duration: 0.25)) { showMerge = true }
             } else {
                 await upload(store, authState: isNew ? "new" : "existing")
-                go(store.isPremium ? .done : .paywall)
+                go(.done)
             }
         }
     }
@@ -200,7 +200,7 @@ extension OnboardingModel {
         showMerge = false
         Task { @MainActor in
             await upload(store, authState: "existing")
-            go(store.isPremium ? .done : .paywall)
+            go(.done)
         }
     }
 
@@ -209,7 +209,7 @@ extension OnboardingModel {
         showMerge = false
         Task { @MainActor in
             await upload(store, authState: "existing")
-            go(store.isPremium ? .done : .paywall)
+            go(.done)
         }
     }
 

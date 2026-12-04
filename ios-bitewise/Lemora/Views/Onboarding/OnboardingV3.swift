@@ -1047,13 +1047,13 @@ struct OB3LockedScreen: View {
                 .padding(.top, 8)
             HStack(spacing: 6) {
                 Image(systemName: "checkmark").font(.system(size: 13, weight: .heavy))
-                Text("No payment due now").font(OB.font(14.5, 800))
+                Text("Free. No card needed.").font(OB.font(14.5, 800))
             }
             .foregroundStyle(OB.green)
             .padding(.top, 16)
-            OBPrimaryButton(title: "Try for Free", shine: true, loading: restoring) {
+            OBPrimaryButton(title: "Get started", shine: true, loading: restoring) {
                 store.track("locked_try_free_tapped", [:])
-                m.go(.paywall)
+                m.go(store.data.account?.userId != nil ? .done : .account)
             }
             .padding(.top, 12)
             if let message {

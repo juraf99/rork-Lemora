@@ -907,6 +907,23 @@
         }
       }
     },
+    "%lld free questions left" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld questions gratuites restantes"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te quedan %lld preguntas gratis"
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
     "%lld free swipes left today" : {
       "localizations" : {
         "fr" : {
@@ -1073,6 +1090,23 @@
           }
         }
       }
+    },
+    "%lld of %lld questions left this month" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld questions sur %lld restantes ce mois-ci"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te quedan %lld de %lld preguntas este mes"
+          }
+        }
+      },
+      "extractionState" : "manual"
     },
     "%lld people" : {
       "localizations" : {
@@ -1670,6 +1704,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 alimento evitado"
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "1 free question left" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 question gratuite restante"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Te queda 1 pregunta gratis"
           }
         }
       },
@@ -11319,6 +11370,23 @@
         }
       }
     },
+    "Free. No card needed." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gratuit. Aucune carte requise."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gratis. Sin tarjeta."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
     "Freekeh" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -14778,6 +14846,23 @@
           }
         }
       }
+    },
+    "Lemora is free" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lemora est gratuit"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lemora es gratis"
+          }
+        }
+      },
+      "extractionState" : "manual"
     },
     "Lemora is not medical advice. We only use this to suggest meals that fit your goal." : {
       "extractionState" : "manual",
@@ -21305,6 +21390,23 @@
         }
       }
     },
+    "Renews monthly. Cancel anytime in your App Store settings." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renouvellement mensuel. Annule quand tu veux dans tes réglages App Store."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se renueva cada mes. Cancela cuando quieras en los ajustes del App Store."
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
     "Request a refund" : {
       "localizations" : {
         "fr" : {
@@ -24605,6 +24707,40 @@
         }
       }
     },
+    "Subscribe" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S’abonner"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suscribirse"
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
+    "Subscribe · %@/month" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S’abonner · %@/mois"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suscribirse · %@/mes"
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
     "Subscription" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -26912,6 +27048,23 @@
         }
       }
     },
+    "Unlock Zesty" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Débloque Zesty"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desbloquea a Zesty"
+          }
+        }
+      },
+      "extractionState" : "manual"
+    },
     "Unsweetened coconut" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -29026,6 +29179,23 @@
           }
         }
       }
+    },
+    "You've used your 3 free questions. Get 50 questions a month: recipes, deals, nutrition and more." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu as utilisé tes 3 questions gratuites. Obtiens 50 questions par mois : recettes, aubaines, nutrition et plus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ya usaste tus 3 preguntas gratis. Obtén 50 preguntas al mes: recetas, ofertas, nutrición y más."
+          }
+        }
+      },
+      "extractionState" : "manual"
     },
     "Your Lemora free trial ends soon" : {
       "extractionState" : "manual",

@@ -259,7 +259,7 @@ struct SubscriptionSummary: View {
     private var planName: String {
         if isYearly { return sub.isInTrial ? lemoraLocalized("Lemora Yearly · free trial") : lemoraLocalized("Lemora Yearly") }
         if isMonthly { return lemoraLocalized("Lemora Monthly") }
-        return lemoraLocalized("Your Lemora plan is active")
+        return sub.hasActiveSubscription ? lemoraLocalized("Your Lemora plan is active") : lemoraLocalized("Lemora is free")
     }
 
     private var status: String? {

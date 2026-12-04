@@ -10,8 +10,7 @@ struct ContentView: View {
 
     private var route: Route {
         if !store.data.onboardingComplete || !store.isSignedIn { return .onboarding }
-        if !store.subscription.hasCheckedEntitlements { return .checking }
-        if !store.isPremium { return .paywall }
+        // Lemora is free: no paywall in front of the app. Only Zesty Ask is paid (see AskView).
         return .app
     }
 

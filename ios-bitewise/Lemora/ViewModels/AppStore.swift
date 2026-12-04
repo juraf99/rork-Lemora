@@ -298,7 +298,7 @@ final class AppStore {
     /// Hard paywall: there is no bypass. TestFlight testers subscribe in Apple's sandbox, free.
     var isPremium: Bool { subscription.hasActiveSubscription }
 
-    func has(_ entitlement: Entitlement) -> Bool { isPremium }
+    func has(_ entitlement: Entitlement) -> Bool { entitlement == .advancedAsk ? isPremium : true }
 
     func onSubscriptionChanged() {
         guard isPremium else { return }
