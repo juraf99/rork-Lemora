@@ -1,0 +1,67 @@
+name: Free app screenshots
+
+# Read-only: runs the app on an iPhone simulator in French and in Spanish (debug-only hooks applied on the runner,
+# never committed) and saves a screenshot of every onboarding screen as the artifact lang-shots.
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/free-shots.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shots:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Select latest Xcode
+        run: |
+          XC=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XC"
+      - name: Debug-only hooks (not committed)
+        run: |
+          set -e
+          echo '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' | base64 -d | gunzip > "$RUNNER_TEMP/patch.py"
+          python3 "$RUNNER_TEMP/patch.py"
+      - name: Run in French and Spanish and take screenshots
+        run: |
+          set -x
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          c=[x for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')]
+          pref=[x for x in c if 'Pro' in x['name'] and 'Max' not in x['name']] or c
+          print(pref[-1]['udid'])")
+          xcrun simctl boot "$UDID" || true
+          cd ios-bitewise
+          xcodebuild build -project Lemora.xcodeproj -scheme Lemora -configuration Debug -destination "id=$UDID" \
+            -derivedDataPath "$RUNNER_TEMP/dd" -skipPackagePluginValidation -skipMacroValidation \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= > "$RUNNER_TEMP/sim.log" 2>&1 \
+            || { grep -E "error:" "$RUNNER_TEMP/sim.log" | sed 's|.*/Lemora/||' | sort -u | head -30 | while IFS= read -r l; do echo "::error::$l"; done; exit 1; }
+          APP=$(find "$RUNNER_TEMP/dd/Build/Products" -maxdepth 2 -name "Lemora.app" | head -1)
+          BID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$APP/Info.plist")
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --wifiBars 3 || true
+          xcrun simctl install "$UDID" "$APP"
+          mkdir -p "$RUNNER_TEMP/shots"
+          ob() { xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+                 xcrun simctl launch "$UDID" "$BID" -LemoraOBScreen "$2" -lemoraAppLanguage "$1"; sleep "$3"
+                 xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/$1-$4.png"; }
+          app() { xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+                  xcrun simctl launch "$UDID" "$BID" -LemoraAppScreen "$2" -lemoraAppLanguage "$1"; sleep "$3"
+                  xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/shots/$1-app-$4.png"; }
+          for L in fr en es; do
+            app $L ask-locked 20 ask-locked
+          done
+          ls "$RUNNER_TEMP/shots" | wc -l
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: free-shots
+          path: ${{ runner.temp }}/shots
+          if-no-files-found: ignore
